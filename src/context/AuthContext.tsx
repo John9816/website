@@ -161,10 +161,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         applyProfile(profile, requestToken)
         void refreshCredits().catch(() => undefined)
       })
-      .catch(() => {
+      .catch((error) => {
         if (cancelled || authVersionRef.current !== requestVersion) return
-        setUser(null)
-        setCredits(null)
+        // Only a real auth failure should clear the session. Transient network
+        // errors (e.g. HTTP 502 during a backend restart) must NOT log the user
+        // out: the token in localStorage is still valid and will recover on the
+        // next request. Clearing user here used to force a needless re-login.
+        if (error instanceof ApiError && error.code === 401) {
+          setUser(null)
+          setCredits(null)
+        }
       })
       .finally(() => {
         if (!cancelled && authVersionRef.current === requestVersion) setProfileLoading(false)
