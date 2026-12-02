@@ -309,137 +309,158 @@ function injectShareMeta(html, pathname, data) {
 
 // --- Now-playing visual enhancement (hotfix, injected as inline style so it
 // is not affected by the immutable-hashed CSS bundles) ---
-const NOW_PAGE_CSS = '/* ============ 播放页视觉增强 (hotfix) ============ */\n/* 1) 强化封面主色氛围光晕：让背景真正有色彩呼应，而不是寡淡白 */\n.now-page__ambient{\n  background:\n    radial-gradient(ellipse 70% 55% at 18% 6%, rgba(var(--now-glow),.34), transparent 62%),\n    radial-gradient(ellipse 60% 50% at 92% 96%, rgba(var(--now-glow),.22), transparent 60%),\n    radial-gradient(ellipse 50% 40% at 60% 50%, color-mix(in srgb, rgb(var(--now-glow)) 30%, #8ab6ff), transparent 70%) !important;\n  filter: blur(6px) saturate(1.15);\n  opacity: .95;\n}\n/* 极光层：柔和提亮，让背景有流动感 */\n.now-page .now-aurora__field{opacity:.9 !important;filter:saturate(1.2) blur(2px)}\n\n/* 2) 标题完整显示：最多两行，不再单行截断 */\n.now-cover-panel__title{\n  white-space:normal !important;\n  overflow:visible !important;\n  text-overflow:clip !important;\n  display:-webkit-box !important;\n  -webkit-line-clamp:2;\n  -webkit-box-orient:vertical;\n  line-height:1.3 !important;\n  font-size:clamp(20px,2vw,30px) !important;\n}\n\n/* 3) 封面：柔和发光边框 + 更精致阴影 */\n.now-cover{\n  box-shadow:0 24px 70px -12px rgba(var(--now-glow),.55), 0 8px 28px rgba(0,0,0,.22), 0 0 0 1px rgba(255,255,255,.12) !important;\n  border-radius:22px !important;\n}\n.now-cover img{border-radius:22px !important}\n\n/* 4) 空歌词区美化：卡片 + 图标感 + 柔和文案 */\n.now-lyrics__empty{\n  min-height:70% !important;\n  gap:16px !important;\n  color:var(--now-muted) !important;\n  font-size:var(--text-md) !important;\n  background:radial-gradient(circle at 50% 40%, rgba(var(--now-glow),.07), transparent 60%) !important;\n  border-radius:24px !important;\n  padding:40px !important;\n}\n.now-lyrics__empty:before{\n  content:"♪";\n  display:flex;\n  align-items:center;\n  justify-content:center;\n  width:72px;height:72px;\n  border-radius:50%;\n  font-size:34px;\n  color:rgb(var(--now-glow));\n  background:radial-gradient(circle,rgba(var(--now-glow),.18),rgba(var(--now-glow),.05));\n  box-shadow:0 0 0 1px rgba(var(--now-glow),.18), 0 8px 30px rgba(var(--now-glow),.18);\n  margin-bottom:6px;\n}\n\n/* 5) 队列项：当前播放高亮更明显、hover 更精致 */\n.now-queue-item{transition:background .18s ease, transform .18s ease;border-radius:12px}\n.now-queue-item:hover{background:rgba(var(--now-glow),.08) !important;transform:translateX(2px)}\n.now-queue-item__pill{background:rgb(var(--now-glow)) !important;color:#fff !important;border-color:transparent !important}\n\n/* 6) 底部控制条：主播放键用主题色发光 */\n.now-ctrl--primary{\n  box-shadow:0 6px 22px rgba(var(--now-glow),.45) !important;\n}\n\n/* 7) 当前歌词行：一眼可见，更亮更大更聚焦 */\n.now-lyrics__line.is-active{\n  opacity:1 !important;\n  font-size:var(--text-xl) !important;\n  font-weight:750 !important;\n  color:var(--text) !important;\n  text-shadow:none !important;\n  transform:scale(1.05) !important;\n}\n.now-lyrics__line.is-active .now-lyrics__text,\n.now-lyrics__line.is-active .music-lyric-text{\n  color:var(--text) !important;\n  font-weight:750 !important;\n  text-shadow:none !important;\n}\n/* 逐字歌词已唱部分用主题色，未唱部分淡化 */\n.now-lyrics__line.is-active .music-lyric-text [class*="sung"],\n.now-lyrics__line.is-active .music-lyric-text [class*="done"],\n.now-lyrics__line.is-active .music-lyric-text [class*="active"]{\n  color:rgb(var(--now-glow)) !important;\n}\n/* 8) 宽屏右栏常驻列表改为点击弹出（与 <=1439px 断点行为一致） */\n@media (min-width:1440px){\n  .now-main{grid-template-columns:minmax(260px,36%) minmax(0,64%) !important}\n  .now-upnext{display:none !important}\n  .now-lyrics-panel{border-right:0 !important}\n}\n'
+/* ============================================================
+   播放页统一视觉（全面重构）
+   设计语言：Apple Music 风沉浸玻璃 · 主题色取封面主色 --now-glow
+   所有规则限定 .now-page*，不影响站点其他页面。
+   ============================================================ */
+const NOW_PLAYER_CSS = `
+/* 1) 氛围背景层：封面主色满屏染色 */
+.now-page .now-page__ambient{
+  background:
+    radial-gradient(ellipse 72% 58% at 16% 2%, rgba(var(--now-glow),.42), transparent 62%),
+    radial-gradient(ellipse 64% 54% at 88% 96%, rgba(var(--now-glow),.26), transparent 60%),
+    radial-gradient(ellipse 56% 46% at 58% 52%, color-mix(in srgb, rgb(var(--now-glow)) 32%, #7aa2ff), transparent 72%) !important;
+  filter:blur(10px) saturate(1.3) !important;
+  opacity:1 !important;
+}
+.now-page .now-aurora__field{opacity:.95 !important;filter:saturate(1.35) blur(3px) !important}
 
-// --- Apple Music 风格极简播放页（hotfix，注入内联 style 绕开 immutable CSS 缓存） ---
-// 桌面端把三栏改单栏封面主导；歌词改为点击封面下方预览条展开；队列仍走点击抽屉。
-const NOW_APPLE_CSS = `
-/* ===== 播放页：左封面 + 右歌词 两栏常驻布局 (hotfix) ===== */
-/* 队列右栏收起（仍走点击弹出抽屉）；封面/歌词一眼看全，无需切换 */
-@media (min-width: 900px) {
-  /* 主体：两栏 grid —— 左封面、右歌词 */
-  .now-page .now-main {
-    display: grid !important;
-    grid-template-columns: minmax(320px, 42%) minmax(0, 58%) !important;
-    align-items: center !important;
-    gap: clamp(24px, 4vw, 64px) !important;
-    padding: clamp(18px, 3vh, 36px) clamp(24px, 5vw, 72px) !important;
-    overflow: hidden !important;
+/* 2) 封面：发光 + 精致内嵌边框 */
+.now-page .now-cover{
+  border-radius:28px !important;
+  box-shadow:0 32px 80px -18px rgba(var(--now-glow),.6), 0 12px 36px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.06) !important;
+}
+.now-page .now-cover img,
+.now-page .now-cover [class*="cover"]{border-radius:28px !important}
+
+/* 3) 歌名 / 歌手 / 徽章 / 操作按钮 */
+.now-page .now-cover-panel__title{
+  white-space:normal !important;overflow:visible !important;text-overflow:clip !important;
+  display:-webkit-box !important;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  line-height:1.18 !important;font-size:clamp(28px,2.8vw,44px) !important;
+  font-weight:800 !important;letter-spacing:-.03em !important;
+}
+.now-page .now-cover-panel__artist{font-size:14px !important;opacity:.82 !important}
+.now-page .now-cover-panel__badges{gap:8px !important}
+.now-page .now-cover-panel__badges span{
+  padding:5px 11px !important;border-radius:999px !important;
+  background:rgba(255,255,255,.08) !important;border:1px solid rgba(255,255,255,.12) !important;
+  font-size:10px !important;font-weight:700 !important;letter-spacing:.05em !important;
+}
+.now-page .now-chip{
+  border-radius:999px !important;border:1px solid rgba(255,255,255,.16) !important;
+  background:rgba(255,255,255,.07) !important;font-size:12px !important;font-weight:600 !important;
+  padding:9px 16px !important;min-height:38px !important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.6) !important;backdrop-filter:blur(18px) saturate(1.6) !important;
+  transition:transform .2s ease,background .2s ease,border-color .2s ease !important;
+}
+.now-page .now-chip:hover{transform:translateY(-2px) !important;background:rgba(255,255,255,.15) !important;border-color:rgba(255,255,255,.32) !important}
+.now-page .now-chip.is-active{background:rgb(var(--now-glow)) !important;border-color:transparent !important;color:#fff !important}
+
+/* 4) 歌词：当前行聚焦 + 上下渐隐（垂直居中由 JS 跟随） */
+.now-page .now-lyrics{
+  text-align:center !important;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 20%,#000 80%,transparent 100%) !important;
+  mask-image:linear-gradient(to bottom,transparent 0,#000 20%,#000 80%,transparent 100%) !important;
+}
+.now-page .now-lyrics__line,
+.now-page .now-lyrics__text,
+.now-page .music-lyric-text{justify-content:center !important;text-align:center !important}
+.now-page .now-lyrics__line.is-active,
+.now-page .now-lyrics__line.is-upcoming{
+  opacity:1 !important;font-size:clamp(24px,2.2vw,34px) !important;font-weight:800 !important;
+  color:#fff !important;text-shadow:0 4px 28px rgba(var(--now-glow),.5) !important;
+  transform:scale(1.04) !important;
+}
+.now-page .now-lyrics__line.is-active .now-lyrics__text,
+.now-page .now-lyrics__line.is-active .music-lyric-text{color:#fff !important;font-weight:800 !important;text-shadow:none !important}
+.now-page .now-lyrics__line.is-active .music-lyric-text [class*="sung"],
+.now-page .now-lyrics__line.is-active .music-lyric-text [class*="done"],
+.now-page .now-lyrics__line.is-active .music-lyric-text [class*="active"]{color:rgb(var(--now-glow)) !important}
+.now-page .now-lyrics__empty{
+  min-height:70% !important;gap:18px !important;padding:40px !important;
+  color:rgba(255,255,255,.55) !important;font-size:15px !important;
+  background:radial-gradient(circle at 50% 40%,rgba(var(--now-glow),.1),transparent 62%) !important;border-radius:24px !important;
+}
+.now-page .now-lyrics__empty:before{
+  content:"♪";display:flex;align-items:center;justify-content:center;
+  width:78px;height:78px;border-radius:50%;font-size:36px;color:rgb(var(--now-glow));
+  background:radial-gradient(circle,rgba(var(--now-glow),.2),rgba(var(--now-glow),.04));
+  box-shadow:0 0 0 1px rgba(var(--now-glow),.2),0 10px 36px rgba(var(--now-glow),.22);margin-bottom:8px;
+}
+
+/* 5) 队列项 / 抽屉（全局） */
+.now-page .now-queue-item{transition:background .18s ease,transform .18s ease !important;border-radius:12px !important}
+.now-page .now-queue-item:hover{background:rgba(var(--now-glow),.1) !important;transform:translateX(3px) !important}
+.now-page .now-queue-item__pill{background:rgb(var(--now-glow)) !important;color:#fff !important;border-color:transparent !important}
+.now-page .now-queue-drawer__sheet{
+  background:rgba(20,22,28,.86) !important;border:1px solid rgba(255,255,255,.12) !important;
+  -webkit-backdrop-filter:blur(24px) saturate(1.6) !important;backdrop-filter:blur(24px) saturate(1.6) !important;
+}
+
+/* ===== 桌面端（>=900px）：精致顶栏 + 左封面右歌词两栏 ===== */
+@media (min-width:900px){
+  /* 6) 顶栏 */
+  .now-page .now-topbar{height:56px !important;padding:0 clamp(20px,3vw,44px) !important;border-bottom:1px solid rgba(255,255,255,.07) !important;background:transparent !important}
+  .now-page .now-topbar__center{gap:3px !important}
+  .now-page .now-topbar__center::before{content:"正在播放";display:inline-flex;font-size:12px !important;font-weight:700 !important;letter-spacing:.2em !important;color:rgba(255,255,255,.95) !important}
+  .now-page .now-topbar__source{font-size:11px !important;letter-spacing:.04em !important;color:rgba(255,255,255,.55) !important}
+  .now-page .now-topbar__btn{
+    min-height:36px !important;height:36px !important;padding:0 14px !important;border-radius:999px !important;
+    border:1px solid rgba(255,255,255,.15) !important;background:rgba(255,255,255,.07) !important;
+    color:rgba(255,255,255,.85) !important;font-size:12px !important;font-weight:600 !important;
+    -webkit-backdrop-filter:blur(18px) saturate(1.6) !important;backdrop-filter:blur(18px) saturate(1.6) !important;
+    transition:transform .18s ease,background .18s ease,border-color .18s ease,color .18s ease !important;
   }
-  /* ---- 左栏：封面面板 ---- */
-  .now-page .now-cover-panel {
-    border-right: 0 !important;
-    padding: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    min-width: 0;
-  }
-  .now-page .now-cover-panel__inner {
-    width: 100%;
-    max-width: 460px;
-    gap: clamp(10px, 1.6vh, 18px);
-  }
-  .now-page .now-stage { display: flex; justify-content: center; }
-  .now-page .now-cover {
-    width: min(50vh, 420px) !important;
-    height: min(50vh, 420px) !important;
-    aspect-ratio: auto !important;
-    border-radius: 26px !important;
-  }
-  .now-page .now-cover img { border-radius: 26px !important; object-fit: cover !important; }
-  .now-page .now-cover-panel__title,
-  .now-page .now-cover-panel__artist { text-align: center !important; }
-  .now-page .now-cover-panel__artist { justify-content: center; }
-  .now-page .now-cover-panel__badges,
-  .now-page .now-cover-panel__actions { justify-content: center; }
-  /* 歌词已在右栏常驻，左边的歌词预览条不再需要 */
-  .now-page .now-lyric-teaser { display: none !important; }
-  /* ---- 右栏：歌词面板（常驻） ---- */
-  .now-page .now-lyrics-panel {
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: flex-start !important;
-    border-right: 0 !important;
-    padding: 0 !important;
-    min-width: 0;
-    max-height: 76vh;
-  }
-  .now-page .now-lyrics-panel__head { display: none !important; }
-  /* 歌词区：水平居中 + 当前行垂直居中由 JS 精准跟随 */
-  .now-page .now-lyrics {
-    padding: 0 clamp(16px, 3vw, 48px) !important;
-    text-align: center !important;
-  }
-  .now-page .now-lyrics__line,
-  .now-page .now-lyrics__text,
-  .now-page .music-lyric-text { justify-content: center !important; text-align: center !important; }
-  /* ---- 队列右栏 / tab 行 隐藏 ---- */
-  .now-page .now-upnext { display: none !important; }
-  .now-page .now-mobile-tabs { display: none !important; }
-  /* ---- 顶栏重新设计（Apple Music 风：更轻、居中标题、精致图标） ---- */
-  .now-page .now-topbar {
-    height: 56px !important;
-    padding: 0 clamp(20px, 3vw, 44px) !important;
-    border-bottom: 1px solid rgba(255,255,255,.06) !important;
-  }
-  /* 中间：伪元素造"正在播放"主标题 + 音源副标题，两行精致结构 */
-  .now-page .now-topbar__center { gap: 3px !important; }
-  .now-page .now-topbar__center::before {
-    content: "正在播放";
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12px !important;
-    font-weight: 700 !important;
-    letter-spacing: .18em !important;
-    color: rgba(255,255,255,.92) !important;
-  }
-  .now-page .now-topbar__source { font-size: 11px !important; letter-spacing: .04em !important; }
-  /* 按钮：去边框方块 → 圆形玻璃图标，统一精致 */
-  .now-page .now-topbar__btn {
-    min-height: 36px !important;
-    height: 36px !important;
-    padding: 0 13px !important;
-    border-radius: 999px !important;
-    border: 1px solid rgba(255,255,255,.14) !important;
-    background: rgba(255,255,255,.07) !important;
-    -webkit-backdrop-filter: blur(14px) saturate(1.4);
-    backdrop-filter: blur(14px) saturate(1.4);
-    color: rgba(255,255,255,.82) !important;
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    transition: transform .18s ease, background .18s ease, color .18s ease, border-color .18s ease !important;
-  }
-  .now-page .now-topbar__btn--icon { width: 36px !important; padding: 0 !important; }
+  .now-page .now-topbar__btn--icon{width:36px !important;padding:0 !important}
   .now-page .now-topbar__btn:hover,
-  .now-page .now-topbar__btn.is-active {
-    transform: translateY(-1px);
-    background: rgba(255,255,255,.16) !important;
-    border-color: rgba(255,255,255,.3) !important;
-    color: #fff !important;
+  .now-page .now-topbar__btn.is-active{transform:translateY(-1px) !important;background:rgba(255,255,255,.16) !important;border-color:rgba(255,255,255,.35) !important;color:#fff !important}
+  .now-page .now-topbar__btn--back{justify-self:start !important}
+  .now-page .now-topbar__right{gap:7px !important}
+  .now-page .now-topbar__right .now-topbar__btn--icon:last-child:hover{background:rgba(255,59,48,.9) !important;border-color:rgba(255,59,48,.9) !important;color:#fff !important}
+
+  /* 7) 主体两栏：左封面、右歌词 */
+  .now-page .now-main{
+    display:grid !important;grid-template-columns:minmax(320px,42%) minmax(0,58%) !important;
+    align-items:center !important;gap:clamp(28px,4.5vw,80px) !important;
+    padding:clamp(18px,3vh,34px) clamp(28px,5.5vw,88px) !important;overflow:hidden !important;
   }
-  /* 收起按钮：左对齐，图标 + 文字 */
-  .now-page .now-topbar__btn--back { justify-self: start !important; }
-  /* 右侧图标组：紧凑间距 */
-  .now-page .now-topbar__right { gap: 7px !important; }
-  /* 关闭按钮 hover 微微红色提示 */
-  .now-page .now-topbar__right .now-topbar__btn--icon:last-child:hover {
-    background: rgba(255,59,48,.9) !important;
-    border-color: rgba(255,59,48,.9) !important;
-    color: #fff !important;
+  .now-page .now-cover-panel{border-right:0 !important;padding:0 !important;display:flex !important;align-items:center !important;justify-content:center !important;min-width:0}
+  .now-page .now-cover-panel__inner{width:100%;max-width:480px;gap:clamp(12px,1.8vh,20px)}
+  .now-page .now-stage{display:flex !important;justify-content:center !important}
+  .now-page .now-cover{width:min(50vh,440px) !important;height:min(50vh,440px) !important;aspect-ratio:auto !important}
+  .now-page .now-cover-panel__title,
+  .now-page .now-cover-panel__artist{text-align:center !important}
+  .now-page .now-cover-panel__artist,
+  .now-page .now-cover-panel__badges,
+  .now-page .now-cover-panel__actions{justify-content:center !important}
+  .now-page .now-lyric-teaser{display:none !important}
+  .now-page .now-lyrics-panel{display:flex !important;flex-direction:column !important;justify-content:flex-start !important;border-right:0 !important;padding:0 !important;min-width:0;max-height:78vh}
+  .now-page .now-lyrics-panel__head{display:none !important}
+  .now-page .now-lyrics{padding:0 clamp(16px,3vw,48px) !important}
+  .now-page .now-upnext,
+  .now-page .now-mobile-tabs{display:none !important}
+
+  /* 8) 底栏：白色实心主播放键（Apple Music 标志） */
+  .now-page .now-footer{border-top-color:transparent !important;background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;padding:0 clamp(24px,3vw,48px) 22px !important}
+  .now-page .now-footer__center{width:min(560px,60%) !important}
+  .now-page .now-progress__time{font-size:11px !important;color:rgba(255,255,255,.55) !important;font-variant-numeric:tabular-nums !important}
+  .now-page .now-ctrl{color:rgba(255,255,255,.7) !important;transition:transform .18s ease,color .18s ease !important}
+  .now-page .now-ctrl:hover{color:#fff !important;transform:scale(1.1) !important}
+  .now-page .now-ctrl--primary{
+    width:58px !important;height:58px !important;border-radius:50% !important;
+    background:#fff !important;color:#111 !important;
+    box-shadow:0 10px 34px rgba(var(--now-glow),.55),0 0 0 1px rgba(255,255,255,.2) !important;
   }
-  /* ---- 底栏 / 氛围 ---- */
-  .now-page .now-footer { border-top-color: transparent !important; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  .now-page .now-footer__center { width: min(560px, 62%) !important; }
-  .now-page .now-page__ambient { opacity: 1 !important; filter: saturate(150%) blur(8px); }
+  .now-page .now-ctrl--primary:hover{transform:scale(1.06) !important;color:#111 !important;background:#fff !important}
+  .now-page .now-ctrl--primary svg{color:#111 !important;fill:currentColor}
 }
 `;
 
-// 两栏常驻无需交互切换；仅清理旧版注入可能残留的 show-lyrics 标记。
-const NOW_APPLE_JS = `
+/* 正在播放歌词垂直居中跟随 + 清理旧版残留标记 */
+const NOW_PLAYER_JS = `
 (function () {
-  // 把"正在播放"的歌词行精确滚动到歌词区垂直正中（Apple Music 跟随行为）
   function centerLyric() {
     var box = document.querySelector('.now-page .now-lyrics');
     if (!box) return;
@@ -454,16 +475,15 @@ const NOW_APPLE_JS = `
   }
   var t = setInterval(centerLyric, 400);
   centerLyric();
-  // 播放页可能长时间停留，保留较长时间；关闭页面自动结束
   setTimeout(function () { clearInterval(t); }, 30 * 60 * 1000);
 })();
 `;
 
 function injectNowPageCss(html) {
   if (!html || typeof html !== 'string') return html
-  const tag = `<style data-now-enhance="1">\n${NOW_PAGE_CSS}\n${NOW_APPLE_CSS}\n</style>`
+  const tag = `<style data-now-enhance="1">\n${NOW_PLAYER_CSS}\n</style>`
   const withStyle = html.replace(/<\/head>/i, `  ${tag}\n  </head>`)
-  const script = `<script data-now-apple="1">\n${NOW_APPLE_JS}\n</script>`
+  const script = `<script data-now-apple="1">\n${NOW_PLAYER_JS}\n</script>`
   return withStyle.replace(/<\/body>/i, `  ${script}\n  </body>`)
 }
 
