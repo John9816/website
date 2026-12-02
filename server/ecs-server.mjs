@@ -314,129 +314,79 @@ const NOW_PAGE_CSS = '/* ============ 播放页视觉增强 (hotfix) ===========
 // --- Apple Music 风格极简播放页（hotfix，注入内联 style 绕开 immutable CSS 缓存） ---
 // 桌面端把三栏改单栏封面主导；歌词改为点击封面下方预览条展开；队列仍走点击抽屉。
 const NOW_APPLE_CSS = `
-/* ===== Apple Music 极简布局 (hotfix, 桌面端) ===== */
+/* ===== 播放页：左封面 + 右歌词 两栏常驻布局 (hotfix) ===== */
+/* 队列右栏收起（仍走点击弹出抽屉）；封面/歌词一眼看全，无需切换 */
 @media (min-width: 900px) {
-  /* 主体：单栏、封面居中主导 */
+  /* 主体：两栏 grid —— 左封面、右歌词 */
   .now-page .now-main {
-    display: flex !important;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(14px, 2.2vh, 26px);
-    padding: clamp(16px, 3vh, 40px) 24px;
-    overflow-y: auto;
+    display: grid !important;
+    grid-template-columns: minmax(320px, 42%) minmax(0, 58%) !important;
+    align-items: center !important;
+    gap: clamp(24px, 4vw, 64px) !important;
+    padding: clamp(18px, 3vh, 36px) clamp(24px, 5vw, 72px) !important;
+    overflow: hidden !important;
   }
-  /* 封面面板：去掉三栏边框，居中 */
+  /* ---- 左栏：封面面板 ---- */
   .now-page .now-cover-panel {
     border-right: 0 !important;
     padding: 0 !important;
     display: flex !important;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 0;
   }
-  .now-page .now-cover-panel__inner { max-width: 460px; gap: clamp(10px,1.6vh,18px); }
-  /* 封面：更大的正方形，居中 */
+  .now-page .now-cover-panel__inner {
+    width: 100%;
+    max-width: 460px;
+    gap: clamp(10px, 1.6vh, 18px);
+  }
   .now-page .now-stage { display: flex; justify-content: center; }
   .now-page .now-cover {
-    width: min(46vh, 420px) !important;
-    height: min(46vh, 420px) !important;
+    width: min(50vh, 420px) !important;
+    height: min(50vh, 420px) !important;
     aspect-ratio: auto !important;
     border-radius: 26px !important;
   }
   .now-page .now-cover img { border-radius: 26px !important; object-fit: cover !important; }
-  /* 歌名 / 歌手 居中 */
   .now-page .now-cover-panel__title,
-  .now-page .now-cover-panel__artist { text-align: center; }
-  .now-page .now-cover-panel__artist { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px; }
-  /* 徽章、操作按钮居中 */
+  .now-page .now-cover-panel__artist { text-align: center !important; }
+  .now-page .now-cover-panel__artist { justify-content: center; }
   .now-page .now-cover-panel__badges,
   .now-page .now-cover-panel__actions { justify-content: center; }
-  /* 隐藏桌面端 tab 行（用歌词预览条切换即可） */
-  .now-page .now-mobile-tabs { display: none !important; }
-  /* 默认：只显示封面面板，隐藏歌词与右栏 */
-  .now-page .now-main .now-lyrics-panel { display: none !important; }
-  .now-page .now-main .now-upnext { display: none !important; }
-  /* 展开歌词时：隐藏封面面板，歌词面板全宽居中 */
-  .now-page .now-main.show-lyrics .now-cover-panel { display: none !important; }
-  .now-page .now-main.show-lyrics .now-lyrics-panel {
+  /* 歌词已在右栏常驻，左边的歌词预览条不再需要 */
+  .now-page .now-lyric-teaser { display: none !important; }
+  /* ---- 右栏：歌词面板（常驻） ---- */
+  .now-page .now-lyrics-panel {
     display: flex !important;
-    width: 100%;
-    max-width: 760px;
-    margin: 0 auto;
-    border-right: 0 !important;
-    min-height: 0;
-  }
-  .now-page .now-main.show-lyrics .now-lyrics { padding: 0 clamp(16px,4vw,56px) !important; }
-  /* 歌词预览条：更像 Apple Music 的“当前一句”，居中、无厚重边框 */
-  .now-page .now-lyric-teaser {
-    max-width: 460px;
-    margin: 0 auto;
+    flex-direction: column !important;
     justify-content: center !important;
-    text-align: center;
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    cursor: pointer;
+    border-right: 0 !important;
+    padding: 0 !important;
+    min-width: 0;
+    max-height: 76vh;
+    overflow-y: auto;
   }
-  /* 顶栏更轻：去掉底部分隔线 */
+  .now-page .now-lyrics-panel__head { display: none !important; }
+  .now-page .now-lyrics { padding: 0 clamp(16px, 3vw, 48px) !important; }
+  /* ---- 队列右栏 / tab 行 隐藏 ---- */
+  .now-page .now-upnext { display: none !important; }
+  .now-page .now-mobile-tabs { display: none !important; }
+  /* ---- 顶栏 / 底栏更轻 ---- */
   .now-page .now-topbar { border-bottom-color: transparent !important; }
-  /* 底部控制条：进度 + 控制居中，限宽 */
   .now-page .now-footer { border-top-color: transparent !important; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   .now-page .now-footer__center { width: min(560px, 62%) !important; }
-  /* 氛围背景更饱满 */
   .now-page .now-page__ambient { opacity: 1 !important; filter: saturate(150%) blur(8px); }
 }
 `;
 
-// --- 极简布局交互：默认显示封面视图；点歌词预览条展开歌词；再点顶栏/预览收起 ---
+// 两栏常驻无需交互切换；仅清理旧版注入可能残留的 show-lyrics 标记。
 const NOW_APPLE_JS = `
 (function () {
-  var lastMain = null;
-  function ensure() {
-    var main = document.querySelector('.now-page .now-main');
-    if (!main) return;
-    // 默认进入封面视图（去掉歌词覆盖标记）
-    if (!main.dataset.appleReady) {
-      main.dataset.appleReady = '1';
-      main.classList.remove('show-lyrics');
-      // 同步 React 侧 tab 到封面，避免其内部逻辑把歌词滚动回来
-      var coverTab = document.querySelector('.now-page .now-mobile-tabs button');
-      if (coverTab && coverTab.getAttribute('aria-selected') !== 'true') coverTab.click();
-    }
-    lastMain = main;
-  }
-  function onClick(e) {
-    var main = document.querySelector('.now-page .now-main');
-    if (!main) return;
-    var teaser = e.target.closest('.now-lyric-teaser');
-    if (teaser) {
-      e.preventDefault();
-      e.stopPropagation();
-      main.classList.add('show-lyrics');
-      var lyricTab = document.querySelectorAll('.now-page .now-mobile-tabs button')[1];
-      if (lyricTab && lyricTab.getAttribute('aria-selected') !== 'true') lyricTab.click();
-      return;
-    }
-    // 封面视图里点任意歌词行之外的空白/顶部收起歌词：用 Esc 或点封面恢复
-    var cover = e.target.closest('.now-cover');
-    if (cover && main.classList.contains('show-lyrics')) {
-      main.classList.remove('show-lyrics');
-    }
-  }
-  function onKey(e) {
-    if (e.key === 'Escape') {
-      var main = document.querySelector('.now-page .now-main.show-lyrics');
-      if (main) main.classList.remove('show-lyrics');
-    }
-  }
-  document.addEventListener('click', onClick, true);
-  document.addEventListener('keydown', onKey);
-  var t = setInterval(ensure, 300);
-  setTimeout(function () { clearInterval(t); }, 15000);
-  document.addEventListener('DOMContentLoaded', ensure);
-  if (document.readyState !== 'loading') ensure();
+  var t = setInterval(function () {
+    var main = document.querySelector('.now-page .now-main.show-lyrics');
+    if (main) main.classList.remove('show-lyrics');
+  }, 500);
+  setTimeout(function () { clearInterval(t); }, 8000);
 })();
 `;
 
