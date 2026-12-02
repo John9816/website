@@ -307,12 +307,21 @@ function injectShareMeta(html, pathname, data) {
   return out
 }
 
+// --- Now-playing visual enhancement (hotfix, injected as inline style so it
+// is not affected by the immutable-hashed CSS bundles) ---
+const NOW_PAGE_CSS = '/* ============ 播放页视觉增强 (hotfix) ============ */\n/* 1) 强化封面主色氛围光晕：让背景真正有色彩呼应，而不是寡淡白 */\n.now-page__ambient{\n  background:\n    radial-gradient(ellipse 70% 55% at 18% 6%, rgba(var(--now-glow),.34), transparent 62%),\n    radial-gradient(ellipse 60% 50% at 92% 96%, rgba(var(--now-glow),.22), transparent 60%),\n    radial-gradient(ellipse 50% 40% at 60% 50%, color-mix(in srgb, rgb(var(--now-glow)) 30%, #8ab6ff), transparent 70%) !important;\n  filter: blur(6px) saturate(1.15);\n  opacity: .95;\n}\n/* 极光层：柔和提亮，让背景有流动感 */\n.now-page .now-aurora__field{opacity:.9 !important;filter:saturate(1.2) blur(2px)}\n\n/* 2) 标题完整显示：最多两行，不再单行截断 */\n.now-cover-panel__title{\n  white-space:normal !important;\n  overflow:visible !important;\n  text-overflow:clip !important;\n  display:-webkit-box !important;\n  -webkit-line-clamp:2;\n  -webkit-box-orient:vertical;\n  line-height:1.3 !important;\n  font-size:clamp(20px,2vw,30px) !important;\n}\n\n/* 3) 封面：柔和发光边框 + 更精致阴影 */\n.now-cover{\n  box-shadow:0 24px 70px -12px rgba(var(--now-glow),.55), 0 8px 28px rgba(0,0,0,.22), 0 0 0 1px rgba(255,255,255,.12) !important;\n  border-radius:22px !important;\n}\n.now-cover img{border-radius:22px !important}\n\n/* 4) 空歌词区美化：卡片 + 图标感 + 柔和文案 */\n.now-lyrics__empty{\n  min-height:70% !important;\n  gap:16px !important;\n  color:var(--now-muted) !important;\n  font-size:var(--text-md) !important;\n  background:radial-gradient(circle at 50% 40%, rgba(var(--now-glow),.07), transparent 60%) !important;\n  border-radius:24px !important;\n  padding:40px !important;\n}\n.now-lyrics__empty:before{\n  content:"♪";\n  display:flex;\n  align-items:center;\n  justify-content:center;\n  width:72px;height:72px;\n  border-radius:50%;\n  font-size:34px;\n  color:rgb(var(--now-glow));\n  background:radial-gradient(circle,rgba(var(--now-glow),.18),rgba(var(--now-glow),.05));\n  box-shadow:0 0 0 1px rgba(var(--now-glow),.18), 0 8px 30px rgba(var(--now-glow),.18);\n  margin-bottom:6px;\n}\n\n/* 5) 队列项：当前播放高亮更明显、hover 更精致 */\n.now-queue-item{transition:background .18s ease, transform .18s ease;border-radius:12px}\n.now-queue-item:hover{background:rgba(var(--now-glow),.08) !important;transform:translateX(2px)}\n.now-queue-item__pill{background:rgb(var(--now-glow)) !important;color:#fff !important;border-color:transparent !important}\n\n/* 6) 底部控制条：主播放键用主题色发光 */\n.now-ctrl--primary{\n  box-shadow:0 6px 22px rgba(var(--now-glow),.45) !important;\n}\n\n/* 7) 当前歌词行：一眼可见，更亮更大更聚焦 */\n.now-lyrics__line.is-active{\n  opacity:1 !important;\n  font-size:var(--text-xl) !important;\n  font-weight:750 !important;\n  color:var(--text) !important;\n  text-shadow:none !important;\n  transform:scale(1.05) !important;\n}\n.now-lyrics__line.is-active .now-lyrics__text,\n.now-lyrics__line.is-active .music-lyric-text{\n  color:var(--text) !important;\n  font-weight:750 !important;\n  text-shadow:none !important;\n}\n/* 逐字歌词已唱部分用主题色，未唱部分淡化 */\n.now-lyrics__line.is-active .music-lyric-text [class*="sung"],\n.now-lyrics__line.is-active .music-lyric-text [class*="done"],\n.now-lyrics__line.is-active .music-lyric-text [class*="active"]{\n  color:rgb(var(--now-glow)) !important;\n}\n'
+function injectNowPageCss(html) {
+  if (!html || typeof html !== 'string') return html
+  const tag = `<style data-now-enhance="1">\n${NOW_PAGE_CSS}\n</style>`
+  return html.replace(/<\/head>/i, `  ${tag}\n  </head>`)
+}
+
 async function renderIndexHtml(pathname) {
   const html = renderIndexHtmlSync(pathname)
   const token = matchShareToken(pathname)
-  if (!token) return html
+  if (!token) return injectNowPageCss(html)
   const data = await fetchShareMeta(token)
-  return data ? injectShareMeta(html, pathname, data) : html
+  return injectNowPageCss(data ? injectShareMeta(html, pathname, data) : html)
 }
 
 function replaceMeta(html, attr, key, value) {
