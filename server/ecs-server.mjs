@@ -310,10 +310,142 @@ function injectShareMeta(html, pathname, data) {
 // --- Now-playing visual enhancement (hotfix, injected as inline style so it
 // is not affected by the immutable-hashed CSS bundles) ---
 const NOW_PAGE_CSS = '/* ============ 播放页视觉增强 (hotfix) ============ */\n/* 1) 强化封面主色氛围光晕：让背景真正有色彩呼应，而不是寡淡白 */\n.now-page__ambient{\n  background:\n    radial-gradient(ellipse 70% 55% at 18% 6%, rgba(var(--now-glow),.34), transparent 62%),\n    radial-gradient(ellipse 60% 50% at 92% 96%, rgba(var(--now-glow),.22), transparent 60%),\n    radial-gradient(ellipse 50% 40% at 60% 50%, color-mix(in srgb, rgb(var(--now-glow)) 30%, #8ab6ff), transparent 70%) !important;\n  filter: blur(6px) saturate(1.15);\n  opacity: .95;\n}\n/* 极光层：柔和提亮，让背景有流动感 */\n.now-page .now-aurora__field{opacity:.9 !important;filter:saturate(1.2) blur(2px)}\n\n/* 2) 标题完整显示：最多两行，不再单行截断 */\n.now-cover-panel__title{\n  white-space:normal !important;\n  overflow:visible !important;\n  text-overflow:clip !important;\n  display:-webkit-box !important;\n  -webkit-line-clamp:2;\n  -webkit-box-orient:vertical;\n  line-height:1.3 !important;\n  font-size:clamp(20px,2vw,30px) !important;\n}\n\n/* 3) 封面：柔和发光边框 + 更精致阴影 */\n.now-cover{\n  box-shadow:0 24px 70px -12px rgba(var(--now-glow),.55), 0 8px 28px rgba(0,0,0,.22), 0 0 0 1px rgba(255,255,255,.12) !important;\n  border-radius:22px !important;\n}\n.now-cover img{border-radius:22px !important}\n\n/* 4) 空歌词区美化：卡片 + 图标感 + 柔和文案 */\n.now-lyrics__empty{\n  min-height:70% !important;\n  gap:16px !important;\n  color:var(--now-muted) !important;\n  font-size:var(--text-md) !important;\n  background:radial-gradient(circle at 50% 40%, rgba(var(--now-glow),.07), transparent 60%) !important;\n  border-radius:24px !important;\n  padding:40px !important;\n}\n.now-lyrics__empty:before{\n  content:"♪";\n  display:flex;\n  align-items:center;\n  justify-content:center;\n  width:72px;height:72px;\n  border-radius:50%;\n  font-size:34px;\n  color:rgb(var(--now-glow));\n  background:radial-gradient(circle,rgba(var(--now-glow),.18),rgba(var(--now-glow),.05));\n  box-shadow:0 0 0 1px rgba(var(--now-glow),.18), 0 8px 30px rgba(var(--now-glow),.18);\n  margin-bottom:6px;\n}\n\n/* 5) 队列项：当前播放高亮更明显、hover 更精致 */\n.now-queue-item{transition:background .18s ease, transform .18s ease;border-radius:12px}\n.now-queue-item:hover{background:rgba(var(--now-glow),.08) !important;transform:translateX(2px)}\n.now-queue-item__pill{background:rgb(var(--now-glow)) !important;color:#fff !important;border-color:transparent !important}\n\n/* 6) 底部控制条：主播放键用主题色发光 */\n.now-ctrl--primary{\n  box-shadow:0 6px 22px rgba(var(--now-glow),.45) !important;\n}\n\n/* 7) 当前歌词行：一眼可见，更亮更大更聚焦 */\n.now-lyrics__line.is-active{\n  opacity:1 !important;\n  font-size:var(--text-xl) !important;\n  font-weight:750 !important;\n  color:var(--text) !important;\n  text-shadow:none !important;\n  transform:scale(1.05) !important;\n}\n.now-lyrics__line.is-active .now-lyrics__text,\n.now-lyrics__line.is-active .music-lyric-text{\n  color:var(--text) !important;\n  font-weight:750 !important;\n  text-shadow:none !important;\n}\n/* 逐字歌词已唱部分用主题色，未唱部分淡化 */\n.now-lyrics__line.is-active .music-lyric-text [class*="sung"],\n.now-lyrics__line.is-active .music-lyric-text [class*="done"],\n.now-lyrics__line.is-active .music-lyric-text [class*="active"]{\n  color:rgb(var(--now-glow)) !important;\n}\n/* 8) 宽屏右栏常驻列表改为点击弹出（与 <=1439px 断点行为一致） */\n@media (min-width:1440px){\n  .now-main{grid-template-columns:minmax(260px,36%) minmax(0,64%) !important}\n  .now-upnext{display:none !important}\n  .now-lyrics-panel{border-right:0 !important}\n}\n'
+
+// --- Apple Music 风格极简播放页（hotfix，注入内联 style 绕开 immutable CSS 缓存） ---
+// 桌面端把三栏改单栏封面主导；歌词改为点击封面下方预览条展开；队列仍走点击抽屉。
+const NOW_APPLE_CSS = `
+/* ===== Apple Music 极简布局 (hotfix, 桌面端) ===== */
+@media (min-width: 900px) {
+  /* 主体：单栏、封面居中主导 */
+  .now-page .now-main {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(14px, 2.2vh, 26px);
+    padding: clamp(16px, 3vh, 40px) 24px;
+    overflow-y: auto;
+  }
+  /* 封面面板：去掉三栏边框，居中 */
+  .now-page .now-cover-panel {
+    border-right: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+  .now-page .now-cover-panel__inner { max-width: 460px; gap: clamp(10px,1.6vh,18px); }
+  /* 封面：更大的正方形，居中 */
+  .now-page .now-stage { display: flex; justify-content: center; }
+  .now-page .now-cover {
+    width: min(46vh, 420px) !important;
+    height: min(46vh, 420px) !important;
+    aspect-ratio: auto !important;
+    border-radius: 26px !important;
+  }
+  .now-page .now-cover img { border-radius: 26px !important; object-fit: cover !important; }
+  /* 歌名 / 歌手 居中 */
+  .now-page .now-cover-panel__title,
+  .now-page .now-cover-panel__artist { text-align: center; }
+  .now-page .now-cover-panel__artist { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px; }
+  /* 徽章、操作按钮居中 */
+  .now-page .now-cover-panel__badges,
+  .now-page .now-cover-panel__actions { justify-content: center; }
+  /* 隐藏桌面端 tab 行（用歌词预览条切换即可） */
+  .now-page .now-mobile-tabs { display: none !important; }
+  /* 默认：只显示封面面板，隐藏歌词与右栏 */
+  .now-page .now-main .now-lyrics-panel { display: none !important; }
+  .now-page .now-main .now-upnext { display: none !important; }
+  /* 展开歌词时：隐藏封面面板，歌词面板全宽居中 */
+  .now-page .now-main.show-lyrics .now-cover-panel { display: none !important; }
+  .now-page .now-main.show-lyrics .now-lyrics-panel {
+    display: flex !important;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    border-right: 0 !important;
+    min-height: 0;
+  }
+  .now-page .now-main.show-lyrics .now-lyrics { padding: 0 clamp(16px,4vw,56px) !important; }
+  /* 歌词预览条：更像 Apple Music 的“当前一句”，居中、无厚重边框 */
+  .now-page .now-lyric-teaser {
+    max-width: 460px;
+    margin: 0 auto;
+    justify-content: center !important;
+    text-align: center;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    cursor: pointer;
+  }
+  /* 顶栏更轻：去掉底部分隔线 */
+  .now-page .now-topbar { border-bottom-color: transparent !important; }
+  /* 底部控制条：进度 + 控制居中，限宽 */
+  .now-page .now-footer { border-top-color: transparent !important; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .now-page .now-footer__center { width: min(560px, 62%) !important; }
+  /* 氛围背景更饱满 */
+  .now-page .now-page__ambient { opacity: 1 !important; filter: saturate(150%) blur(8px); }
+}
+`;
+
+// --- 极简布局交互：默认显示封面视图；点歌词预览条展开歌词；再点顶栏/预览收起 ---
+const NOW_APPLE_JS = `
+(function () {
+  var lastMain = null;
+  function ensure() {
+    var main = document.querySelector('.now-page .now-main');
+    if (!main) return;
+    // 默认进入封面视图（去掉歌词覆盖标记）
+    if (!main.dataset.appleReady) {
+      main.dataset.appleReady = '1';
+      main.classList.remove('show-lyrics');
+      // 同步 React 侧 tab 到封面，避免其内部逻辑把歌词滚动回来
+      var coverTab = document.querySelector('.now-page .now-mobile-tabs button');
+      if (coverTab && coverTab.getAttribute('aria-selected') !== 'true') coverTab.click();
+    }
+    lastMain = main;
+  }
+  function onClick(e) {
+    var main = document.querySelector('.now-page .now-main');
+    if (!main) return;
+    var teaser = e.target.closest('.now-lyric-teaser');
+    if (teaser) {
+      e.preventDefault();
+      e.stopPropagation();
+      main.classList.add('show-lyrics');
+      var lyricTab = document.querySelectorAll('.now-page .now-mobile-tabs button')[1];
+      if (lyricTab && lyricTab.getAttribute('aria-selected') !== 'true') lyricTab.click();
+      return;
+    }
+    // 封面视图里点任意歌词行之外的空白/顶部收起歌词：用 Esc 或点封面恢复
+    var cover = e.target.closest('.now-cover');
+    if (cover && main.classList.contains('show-lyrics')) {
+      main.classList.remove('show-lyrics');
+    }
+  }
+  function onKey(e) {
+    if (e.key === 'Escape') {
+      var main = document.querySelector('.now-page .now-main.show-lyrics');
+      if (main) main.classList.remove('show-lyrics');
+    }
+  }
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('keydown', onKey);
+  var t = setInterval(ensure, 300);
+  setTimeout(function () { clearInterval(t); }, 15000);
+  document.addEventListener('DOMContentLoaded', ensure);
+  if (document.readyState !== 'loading') ensure();
+})();
+`;
+
 function injectNowPageCss(html) {
   if (!html || typeof html !== 'string') return html
-  const tag = `<style data-now-enhance="1">\n${NOW_PAGE_CSS}\n</style>`
-  return html.replace(/<\/head>/i, `  ${tag}\n  </head>`)
+  const tag = `<style data-now-enhance="1">\n${NOW_PAGE_CSS}\n${NOW_APPLE_CSS}\n</style>`
+  const withStyle = html.replace(/<\/head>/i, `  ${tag}\n  </head>`)
+  const script = `<script data-now-apple="1">\n${NOW_APPLE_JS}\n</script>`
+  return withStyle.replace(/<\/body>/i, `  ${script}\n  </body>`)
 }
 
 async function renderIndexHtml(pathname) {
