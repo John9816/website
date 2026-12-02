@@ -645,13 +645,27 @@ function validateImageTarget(target) {
   return null
 }
 
+// Allow-list of third-party music CDNs/gateways that may be relayed through this
+// same-origin proxy. Restricted/corporate networks often block these hosts directly,
+// so the backend rewrites external play URLs to /_media?url=... and we fetch them here.
+// Matching is on the INITIAL target only; fetch(redirect:'follow') handles CDN hops.
+const MEDIA_PROXY_ALLOWED_HOSTS = [
+  'kuwo.cn',
+  'tunefree.sayqz.com',
+  'wx.music.tc.qq.com',
+  'music.126.net',
+]
+
 function validateMediaTarget(target) {
   if (!['http:', 'https:'].includes(target.protocol)) {
     return { status: 400, message: 'Unsupported target protocol.' }
   }
 
   const hostname = target.hostname.toLowerCase()
-  if (hostname !== 'kuwo.cn' && !hostname.endsWith('.kuwo.cn')) {
+  const allowed = MEDIA_PROXY_ALLOWED_HOSTS.some(
+    (h) => hostname === h || hostname.endsWith('.' + h),
+  )
+  if (!allowed) {
     return { status: 403, message: 'Target host is not allowed.' }
   }
 
