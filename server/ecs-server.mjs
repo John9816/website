@@ -1,5 +1,18 @@
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import {
+  createReadStream,
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { extname, join, normalize, resolve, sep } from 'node:path'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import http from 'node:http'
 import https from 'node:https'
@@ -338,14 +351,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (requestUrl.pathname === '/_media') {
-      await handleRemoteAssetProxy(req, res, requestUrl, {
-        markerHeader: 'X-Media-Proxy',
-        markerValue: 'ecs',
-        requestHeaders: mediaRequestHeaders,
-        responseHeaders: mediaResponseHeaders,
-        validateTarget: validateMediaTarget,
-        upstreamFailureMessage: 'Failed to fetch upstream media.',
-      })
+      await handleCachedMediaProxy(req, res, requestUrl)
       return
     }
 
@@ -671,6 +677,386 @@ function validateMediaTarget(target) {
 
   return null
 }
+
+// ---------------------------------------------------------------------------
+// Media cache
+//
+// The backend rewrites external play URLs to /_media?url=... because corporate
+// networks block the music CDNs directly. Every byte therefore crosses this
+// 3 Mbps ECS box. A single song is usually fetched many times (initial play,
+// seek/range requests, replay, multiple listeners). We cache the full audio
+// body on local disk keyed by the (stable, within-ticket) play URL so repeated
+// requests are served locally and never hit the upstream again.
+//
+// Key: sha256 of the full target URL. The play ticket is part of the URL and is
+// stable for its ~300s lifetime; TTL eviction handles the rest.
+// ---------------------------------------------------------------------------
+const MEDIA_CACHE_DIR = resolve(process.env.MEDIA_CACHE_DIR || join(rootDir, 'data', 'media-cache'))
+const MEDIA_CACHE_TTL_MS = positiveInteger(process.env.MEDIA_CACHE_TTL_MS, 6 * 60 * 60 * 1000) // 6h
+const MEDIA_CACHE_MAX_BYTES = positiveInteger(process.env.MEDIA_CACHE_MAX_BYTES, 1024 * 1024 * 1024) // 1 GiB
+const mediaInflight = new Map() // key -> Promise<cache entry | null>
+
+function mediaCacheEnsureDir() {
+  try {
+    mkdirSync(MEDIA_CACHE_DIR, { recursive: true })
+    return true
+  } catch (error) {
+    console.error('Media cache init failed:', error?.message || error)
+    return false
+  }
+}
+
+function mediaCacheKey(target) {
+  return createHash('sha256').update(target.toString()).digest('hex')
+}
+
+function mediaCacheEntryPaths(key) {
+  const dir = join(MEDIA_CACHE_DIR, key)
+  return { dir, body: join(dir, 'body'), meta: join(dir, 'meta.json') }
+}
+
+function mediaCacheLoadMeta(key) {
+  const { body, meta } = mediaCacheEntryPaths(key)
+  try {
+    const raw = JSON.parse(readFileSync(meta, 'utf8'))
+    if (!raw || typeof raw.size !== 'number' || raw.size <= 0) return null
+    if (Date.now() - Number(raw.createdAt || 0) > MEDIA_CACHE_TTL_MS) return null
+    if (!existsSync(body) || statSync(body).size !== raw.size) return null
+    return raw
+  } catch {
+    return null
+  }
+}
+
+function mediaCacheSaveMeta(key, meta) {
+  const { dir, meta: metaPath } = mediaCacheEntryPaths(key)
+  try {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(metaPath + '.tmp', JSON.stringify(meta))
+    renameSync(metaPath + '.tmp', metaPath)
+  } catch (error) {
+    console.warn('Media cache meta write failed:', error?.message || error)
+  }
+}
+
+// Remove expired / oversized entries. Called at startup and after each write.
+function mediaCacheSweep() {
+  try {
+    if (!existsSync(MEDIA_CACHE_DIR)) return
+    const now = Date.now()
+    const entries = []
+    let total = 0
+    for (const name of readdirSync(MEDIA_CACHE_DIR)) {
+      const { dir, meta, body } = mediaCacheEntryPaths(name)
+      try {
+        if (statSync(dir).isDirectory() && existsSync(meta) && existsSync(body)) {
+          const raw = JSON.parse(readFileSync(meta, 'utf8'))
+          const size = Number(raw.size) || 0
+          const createdAt = Number(raw.createdAt) || 0
+          const lastAccess = Number(raw.lastAccess || createdAt)
+          entries.push({ name, dir, size, createdAt, lastAccess })
+          total += size
+        }
+      } catch {
+        // Ignore malformed / partially written entries.
+      }
+    }
+
+    for (const entry of entries) {
+      if (now - entry.createdAt > MEDIA_CACHE_TTL_MS) {
+        try { rmSync(entry.dir, { recursive: true, force: true }) } catch {}
+        total -= entry.size
+      }
+    }
+
+    if (total > MEDIA_CACHE_MAX_BYTES) {
+      entries.sort((a, b) => a.lastAccess - b.lastAccess)
+      for (const entry of entries) {
+        if (total <= MEDIA_CACHE_MAX_BYTES) break
+        try { rmSync(entry.dir, { recursive: true, force: true }) } catch {}
+        total -= entry.size
+      }
+    }
+  } catch (error) {
+    console.warn('Media cache sweep failed:', error?.message || error)
+  }
+}
+
+function parseRangeHeader(value, total) {
+  if (!value || typeof value !== 'string') return null
+  const match = /^bytes=(\d*)-(\d*)$/.exec(value.trim())
+  if (!match) return null
+  let start
+  let end
+  if (match[1] === '') {
+    // suffix range: bytes=-500
+    const suffix = Number(match[2])
+    if (!Number.isFinite(suffix) || suffix <= 0) return null
+    start = Math.max(0, total - suffix)
+    end = total - 1
+  } else {
+    start = Number(match[1])
+    end = match[2] === '' ? total - 1 : Number(match[2])
+  }
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= total) return null
+  end = Math.min(end, total - 1)
+  return { start, end }
+}
+
+function buildMediaHeaders(meta, range, markerValue) {
+  const total = meta.size
+  const headers = {
+    'Accept-Ranges': 'bytes',
+    'Content-Type': meta.contentType || 'application/octet-stream',
+    'Cache-Control': 'public, max-age=3600',
+  }
+  if (meta.etag) headers.ETag = meta.etag
+  if (meta.lastModified) headers['Last-Modified'] = meta.lastModified
+  if (meta.disposition) headers['Content-Disposition'] = meta.disposition
+  headers['X-Media-Proxy'] = markerValue === undefined ? 'ecs' : markerValue
+  if (range) {
+    headers['Content-Range'] = `bytes ${range.start}-${range.end}/${total}`
+    headers['Content-Length'] = range.end - range.start + 1
+  } else {
+    headers['Content-Length'] = total
+  }
+  return headers
+}
+
+function serveCacheFile(req, res, key, meta, markerValue) {
+  const { body } = mediaCacheEntryPaths(key)
+  const range = parseRangeHeader(req.headers['range'], meta.size)
+  const status = range ? 206 : 200
+  const headers = buildMediaHeaders(meta, range, markerValue)
+  headers['X-Media-Cache'] = 'HIT'
+  res.writeHead(status, headers)
+
+  // Touch lastAccess for LRU (best-effort, throttled by low write frequency).
+  try {
+    meta.lastAccess = Date.now()
+    mediaCacheSaveMeta(key, meta)
+  } catch {}
+
+  if (req.method === 'HEAD') {
+    res.end()
+    return
+  }
+
+  const streamOptions = range ? { start: range.start, end: range.end } : {}
+  const stream = createReadStream(body, streamOptions)
+  stream.on('error', (error) => {
+    console.error('Media cache read failed:', error?.message || error)
+    if (!res.writableEnded) res.destroy(error)
+  })
+  stream.pipe(res)
+}
+
+async function handleCachedMediaProxy(req, res, incomingUrl) {
+  if (!['GET', 'HEAD'].includes(req.method || 'GET')) {
+    sendJson(res, 405, { message: 'Method not allowed.' })
+    return
+  }
+
+  const targetValue = incomingUrl.searchParams.get('url')?.trim()
+  if (!targetValue) {
+    sendJson(res, 400, { message: 'Missing `url` query parameter.' })
+    return
+  }
+
+  let target
+  try {
+    target = new URL(targetValue)
+  } catch {
+    sendJson(res, 400, { message: 'Invalid target url.' })
+    return
+  }
+
+  const validationError = validateMediaTarget(target)
+  if (validationError) {
+    sendJson(res, validationError.status, { message: validationError.message })
+    return
+  }
+
+  const key = mediaCacheKey(target)
+
+  // Cache hit.
+  const cached = mediaCacheLoadMeta(key)
+  if (cached) {
+    serveCacheFile(req, res, key, cached, 'ecs')
+    return
+  }
+
+  // Deduplicate concurrent misses for the same URL.
+  const existing = mediaInflight.get(key)
+  if (existing) {
+    try {
+      await existing
+    } catch {}
+    const metaAfter = mediaCacheLoadMeta(key)
+    if (metaAfter) {
+      serveCacheFile(req, res, key, metaAfter, 'ecs')
+      return
+    }
+    // In-flight failed; fall through and try our own fetch.
+  }
+
+  const fetchTask = (async () => {
+    // Request the FULL body (no Range) so the cache is reusable for any seek.
+    // tunefree/tc.qq/NetEase gateways all accept a plain GET.
+    const headers = new Headers()
+    const accept = req.headers['accept']
+    if (typeof accept === 'string') headers.set('accept', accept)
+
+    let upstream
+    try {
+      upstream = await fetch(target, { method: 'GET', headers, redirect: 'follow' })
+    } catch (error) {
+      console.error('Media cache upstream fetch failed:', error?.message || error)
+      return null
+    }
+
+    if (!upstream.ok && upstream.status !== 206) {
+      // Upstream rejected: transparently relay its status to the client.
+      if (!res.headersSent) {
+        res.writeHead(upstream.status, {
+          'Content-Type': upstream.headers.get('content-type') || 'application/json; charset=utf-8',
+          'X-Media-Proxy': 'ecs',
+          'X-Media-Cache': 'MISS',
+        })
+      }
+      res.end()
+      return null
+    }
+
+    const contentType = upstream.headers.get('content-type') || 'application/octet-stream'
+    const etag = upstream.headers.get('etag') || ''
+    const lastModified = upstream.headers.get('last-modified') || ''
+    const disposition = upstream.headers.get('content-disposition') || ''
+    const contentRange = upstream.headers.get('content-range') || ''
+    // Full body expected; if upstream forced a partial 206, we can't cache it.
+    const contentLength = Number(upstream.headers.get('content-length') || 0)
+    const forcedPartial = upstream.status === 206 && /(?:^|\s)\d+\s*-\s*\d+\s*\//.test(contentRange) && !/^\s*bytes\s+0\s*-/.test(contentRange)
+
+    if (!upstream.body || forcedPartial || contentLength <= 0) {
+      // Fallback: transparent stream (no cache), preserving client Range.
+      const rangeHeaders = new Headers()
+      for (const name of mediaRequestHeaders) {
+        const value = req.headers[name]
+        if (typeof value === 'string') rangeHeaders.set(name, value)
+      }
+      let passthrough
+      try {
+        passthrough = await fetch(target, { method: req.method, headers: rangeHeaders, redirect: 'follow' })
+      } catch (error) {
+        console.error('Media passthrough failed:', error?.message || error)
+        if (!res.headersSent) sendJson(res, 502, { message: 'Failed to fetch upstream media.' })
+        return null
+      }
+      await sendFetchResponse(res, passthrough, {
+        copyHeaders: mediaResponseHeaders,
+        extraHeaders: [['X-Media-Proxy', 'ecs'], ['X-Media-Cache', 'MISS']],
+        headOnly: req.method === 'HEAD',
+      })
+      return null
+    }
+
+    const total = contentLength
+    const canCache = mediaCacheEnsureDir()
+    const { dir, body } = mediaCacheEntryPaths(key)
+    // The entry directory must exist before createWriteStream, otherwise the
+    // stream fails with ENOENT and the commit silently loses the cache.
+    if (canCache) {
+      try { mkdirSync(dir, { recursive: true }) } catch {}
+    }
+    const tmpBody = body + '.tmp-' + process.pid + '-' + Date.now()
+    const clientRange = parseRangeHeader(req.headers['range'], total)
+    const responseHeaders = buildMediaHeaders(
+      { size: total, contentType, etag, lastModified, disposition },
+      clientRange,
+      'ecs',
+    )
+    responseHeaders['X-Media-Cache'] = 'MISS'
+    res.writeHead(clientRange ? 206 : 200, responseHeaders)
+
+    let written = 0
+    let streamError = null
+    const writer = canCache ? createWriteStream(tmpBody) : null
+    if (writer) {
+      writer.on('error', (error) => {
+        streamError = error
+        console.warn('Media cache write failed:', error?.message || error)
+      })
+    }
+
+    try {
+      for await (const chunk of upstream.body) {
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+        written += buf.length
+
+        if (writer) writer.write(buf)
+
+        if (req.method !== 'HEAD' && clientRange) {
+          const chunkStart = written - buf.length
+          const sliceStart = Math.max(clientRange.start, chunkStart)
+          const sliceEnd = Math.min(clientRange.end, written - 1)
+          if (sliceStart <= sliceEnd && !res.destroyed) {
+            res.write(buf.subarray(sliceStart - chunkStart, sliceEnd - chunkStart + 1))
+          }
+        } else if (req.method !== 'HEAD' && !clientRange && !res.destroyed) {
+          res.write(buf)
+        }
+      }
+      if (writer) {
+        await new Promise((resolve) => {
+          writer.end(() => resolve())
+        })
+      }
+    } catch (error) {
+      streamError = error
+      console.error('Media cache stream failed:', error?.message || error)
+    }
+
+    // Commit the cache BEFORE ending the response. Bytes were already streamed
+    // to the client during the loop, so first-play latency is unaffected; but
+    // committing first guarantees an immediate follow-up Range request (e.g.
+    // a browser seek) finds the entry instead of racing a second upstream fetch.
+    if (canCache && !streamError && written === total && written > 0) {
+      try {
+        mkdirSync(dir, { recursive: true })
+        renameSync(tmpBody, body)
+        mediaCacheSaveMeta(key, {
+          size: written,
+          contentType,
+          etag,
+          lastModified,
+          disposition,
+          createdAt: Date.now(),
+          lastAccess: Date.now(),
+        })
+        mediaCacheSweep()
+      } catch (error) {
+        console.warn('Media cache commit failed:', error?.message || error)
+        try { unlinkSync(tmpBody) } catch {}
+      }
+    } else if (canCache) {
+      try { unlinkSync(tmpBody) } catch {}
+    }
+
+    if (!res.writableEnded && !res.destroyed) res.end()
+
+    return null
+  })()
+
+  mediaInflight.set(key, fetchTask)
+  try {
+    await fetchTask
+  } finally {
+    mediaInflight.delete(key)
+  }
+}
+
+mediaCacheEnsureDir()
+mediaCacheSweep()
 
 function isIpv4(hostname) {
   return /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname)
