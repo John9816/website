@@ -1121,3 +1121,11 @@ html[data-music-motion='off'] .now-page *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+/* 宽屏右栏常驻列表改为点击弹出（与 <=1439px 断点行为一致）。
+   线上通过 ecs-server.mjs 的 NOW_PAGE_CSS 注入同样的规则即时生效，此处保持源码一致，避免后续 build 回退。 */
+@media (min-width: 1440px) {
+  .now-main { grid-template-columns: minmax(260px, 36%) minmax(0, 64%); }
+  .now-upnext { display: none; }
+  .now-lyrics-panel { border-right: 0; }
+}
