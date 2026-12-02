@@ -377,8 +377,59 @@ const NOW_APPLE_CSS = `
   /* ---- 队列右栏 / tab 行 隐藏 ---- */
   .now-page .now-upnext { display: none !important; }
   .now-page .now-mobile-tabs { display: none !important; }
-  /* ---- 顶栏 / 底栏更轻 ---- */
-  .now-page .now-topbar { border-bottom-color: transparent !important; }
+  /* ---- 顶栏重新设计（Apple Music 风：更轻、居中标题、精致图标） ---- */
+  .now-page .now-topbar {
+    height: 56px !important;
+    padding: 0 clamp(20px, 3vw, 44px) !important;
+    border-bottom: 1px solid rgba(255,255,255,.06) !important;
+  }
+  /* 中间：伪元素造"正在播放"主标题 + 音源副标题，两行精致结构 */
+  .now-page .now-topbar__center { gap: 3px !important; }
+  .now-page .now-topbar__center::before {
+    content: "正在播放";
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: .18em !important;
+    color: rgba(255,255,255,.92) !important;
+  }
+  .now-page .now-topbar__source { font-size: 11px !important; letter-spacing: .04em !important; }
+  /* 按钮：去边框方块 → 圆形玻璃图标，统一精致 */
+  .now-page .now-topbar__btn {
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 0 13px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(255,255,255,.14) !important;
+    background: rgba(255,255,255,.07) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    backdrop-filter: blur(14px) saturate(1.4);
+    color: rgba(255,255,255,.82) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    transition: transform .18s ease, background .18s ease, color .18s ease, border-color .18s ease !important;
+  }
+  .now-page .now-topbar__btn--icon { width: 36px !important; padding: 0 !important; }
+  .now-page .now-topbar__btn:hover,
+  .now-page .now-topbar__btn.is-active {
+    transform: translateY(-1px);
+    background: rgba(255,255,255,.16) !important;
+    border-color: rgba(255,255,255,.3) !important;
+    color: #fff !important;
+  }
+  /* 收起按钮：左对齐，图标 + 文字 */
+  .now-page .now-topbar__btn--back { justify-self: start !important; }
+  /* 右侧图标组：紧凑间距 */
+  .now-page .now-topbar__right { gap: 7px !important; }
+  /* 关闭按钮 hover 微微红色提示 */
+  .now-page .now-topbar__right .now-topbar__btn--icon:last-child:hover {
+    background: rgba(255,59,48,.9) !important;
+    border-color: rgba(255,59,48,.9) !important;
+    color: #fff !important;
+  }
+  /* ---- 底栏 / 氛围 ---- */
   .now-page .now-footer { border-top-color: transparent !important; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   .now-page .now-footer__center { width: min(560px, 62%) !important; }
   .now-page .now-page__ambient { opacity: 1 !important; filter: saturate(150%) blur(8px); }
