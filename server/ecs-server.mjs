@@ -359,15 +359,21 @@ const NOW_APPLE_CSS = `
   .now-page .now-lyrics-panel {
     display: flex !important;
     flex-direction: column !important;
-    justify-content: center !important;
+    justify-content: flex-start !important;
     border-right: 0 !important;
     padding: 0 !important;
     min-width: 0;
     max-height: 76vh;
-    overflow-y: auto;
   }
   .now-page .now-lyrics-panel__head { display: none !important; }
-  .now-page .now-lyrics { padding: 0 clamp(16px, 3vw, 48px) !important; }
+  /* 歌词区：水平居中 + 当前行垂直居中由 JS 精准跟随 */
+  .now-page .now-lyrics {
+    padding: 0 clamp(16px, 3vw, 48px) !important;
+    text-align: center !important;
+  }
+  .now-page .now-lyrics__line,
+  .now-page .now-lyrics__text,
+  .now-page .music-lyric-text { justify-content: center !important; text-align: center !important; }
   /* ---- 队列右栏 / tab 行 隐藏 ---- */
   .now-page .now-upnext { display: none !important; }
   .now-page .now-mobile-tabs { display: none !important; }
@@ -382,11 +388,23 @@ const NOW_APPLE_CSS = `
 // 两栏常驻无需交互切换；仅清理旧版注入可能残留的 show-lyrics 标记。
 const NOW_APPLE_JS = `
 (function () {
-  var t = setInterval(function () {
-    var main = document.querySelector('.now-page .now-main.show-lyrics');
-    if (main) main.classList.remove('show-lyrics');
-  }, 500);
-  setTimeout(function () { clearInterval(t); }, 8000);
+  // 把"正在播放"的歌词行精确滚动到歌词区垂直正中（Apple Music 跟随行为）
+  function centerLyric() {
+    var box = document.querySelector('.now-page .now-lyrics');
+    if (!box) return;
+    var active = box.querySelector('.now-lyrics__line.is-active')
+              || box.querySelector('.now-lyrics__line.is-upcoming');
+    if (!active) return;
+    var br = box.getBoundingClientRect();
+    var ar = active.getBoundingClientRect();
+    if (!br.height || !ar.height) return;
+    var delta = (ar.top + ar.height / 2) - (br.top + br.height / 2);
+    if (Math.abs(delta) > 2) box.scrollTop += delta;
+  }
+  var t = setInterval(centerLyric, 400);
+  centerLyric();
+  // 播放页可能长时间停留，保留较长时间；关闭页面自动结束
+  setTimeout(function () { clearInterval(t); }, 30 * 60 * 1000);
 })();
 `;
 
