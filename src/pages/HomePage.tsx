@@ -23,7 +23,6 @@ import { siteImages } from '../utils/siteImages'
 import AppShell from '../components/AppShell'
 import BeianFooter from '../components/BeianFooter'
 import CategoryIcon from '../components/CategoryIcon'
-import HomeOrbit from '../components/HomeOrbit'
 import { usePointerParallax } from '../hooks/usePointerParallax'
 import type { CategoryWithLinks, NavLink } from '../types'
 import '../styles/home.css'
@@ -211,7 +210,6 @@ export default function HomePage() {
             <div className="home-hero__copy">
               <h1>我的<span className="home-hero__pill">导航</span><span className="home-hero__dot" aria-hidden="true">.</span></h1>
             </div>
-            <HomeOrbit />
           </header>
 
           <div className="home-search" role="search">
