@@ -771,66 +771,6 @@ export default function NowPlayingPage() {
             <ChevronDown size={19} />
             <span>收起</span>
           </button>
-          <div className="now-topbar__center">
-            <span className="now-topbar__source">
-              {sourceLabel(current.actualSource || current.source)} · {current.actualQuality || current.requestedQuality}
-            </span>
-          </div>
-          <div className="now-topbar__right">
-            <button
-              type="button"
-              className="now-topbar__btn now-topbar__btn--icon"
-              onClick={theme.toggle}
-              aria-label={theme.mode === 'dark' ? '切换到白天模式' : '切换到黑夜模式'}
-              title={theme.mode === 'dark' ? '白天模式' : '黑夜模式'}
-            >
-              {theme.mode === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-            </button>
-            <Popover
-              trigger="click"
-              placement="bottomRight"
-              overlayClassName="now-popover"
-              content={qualityMenu}
-              open={qualityOpen}
-              onOpenChange={setQualityOpen}
-            >
-              <button
-                type="button"
-                className={`now-topbar__btn${qualityOpen ? ' is-active' : ''}`}
-                aria-label={`音质切换，当前 ${current.actualQuality || preferredQuality}`}
-                title="音质切换"
-              >
-                <AudioLines size={16} />
-                <span>{current.actualQuality || preferredQuality}</span>
-              </button>
-            </Popover>
-            <Popover
-              trigger="click"
-              placement="bottomRight"
-              overlayClassName="now-aurora-popover"
-              content={auroraSettings}
-              open={auroraOpen}
-              onOpenChange={setAuroraOpen}
-            >
-              <button
-                type="button"
-                className={`now-topbar__btn now-topbar__btn--icon${auroraOpen ? ' is-active' : ''}`}
-                aria-label="极光视觉设置"
-                title="极光视觉设置"
-              >
-                <SlidersHorizontal size={16} />
-              </button>
-            </Popover>
-            <button
-              type="button"
-              className="now-topbar__btn now-topbar__btn--icon"
-              onClick={close}
-              aria-label="关闭播放器"
-              title="关闭"
-            >
-              <X size={18} />
-            </button>
-          </div>
         </header>
 
         <div className="now-mobile-tabs" role="tablist" aria-label="播放页视图">
@@ -899,27 +839,6 @@ export default function NowPlayingPage() {
                 {current.fromCache && <span>缓存</span>}
                 {unsupportedFormat && <span>{unsupportedFormat}</span>}
               </div>
-              <div className="now-cover-panel__actions">
-                <button
-                  type="button"
-                  className={`now-chip${isCurrentFavorite ? ' is-active' : ''}`}
-                  disabled={!currentRow || isFavoriteLoading}
-                  onClick={toggleCurrentFavorite}
-                  aria-label={isCurrentFavorite ? '取消喜欢当前歌曲' : '喜欢当前歌曲'}
-                >
-                  <Heart size={16} fill={isCurrentFavorite ? 'currentColor' : 'none'} />
-                  {isCurrentFavorite ? '已喜欢' : '喜欢'}
-                </button>
-                <button
-                  type="button"
-                  className="now-chip"
-                  onClick={() => setQueueOpen(true)}
-                  aria-label="查看待播队列"
-                >
-                  <ListMusic size={16} />
-                  待播 {Math.max(queueItems.length - 1, 0)}
-                </button>
-              </div>
             </div>
           </section>
 
@@ -957,6 +876,49 @@ export default function NowPlayingPage() {
           </div>
 
           <div className="now-footer__tools">
+            <Popover
+              trigger="click"
+              placement="topRight"
+              overlayClassName="now-popover"
+              content={qualityMenu}
+              open={qualityOpen}
+              onOpenChange={setQualityOpen}
+            >
+              <button
+                type="button"
+                className={`now-ctrl${qualityOpen ? ' is-active' : ''}`}
+                aria-label={`音质切换，当前 ${current.actualQuality || preferredQuality}`}
+                title={`音质 · ${current.actualQuality || preferredQuality}`}
+              >
+                <AudioLines size={17} />
+              </button>
+            </Popover>
+            <Popover
+              trigger="click"
+              placement="topRight"
+              overlayClassName="now-aurora-popover"
+              content={auroraSettings}
+              open={auroraOpen}
+              onOpenChange={setAuroraOpen}
+            >
+              <button
+                type="button"
+                className={`now-ctrl${auroraOpen ? ' is-active' : ''}`}
+                aria-label="Aurora Live 极光视觉设置"
+                title="Aurora Live · 极光现场"
+              >
+                <SlidersHorizontal size={17} />
+              </button>
+            </Popover>
+            <button
+              type="button"
+              className="now-ctrl"
+              onClick={theme.toggle}
+              aria-label={theme.mode === 'dark' ? '切换到白天模式' : '切换到黑夜模式'}
+              title={theme.mode === 'dark' ? '白天模式' : '黑夜模式'}
+            >
+              {theme.mode === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
             <button
               type="button"
               className={`now-ctrl${isCurrentFavorite ? ' is-active' : ''}`}
