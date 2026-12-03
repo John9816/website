@@ -314,7 +314,7 @@ function injectShareMeta(html, pathname, data) {
    设计语言：Apple Music 风沉浸玻璃 · 主题色取封面主色 --now-glow
    所有规则限定 .now-page*，不影响站点其他页面。
    ============================================================ */
-const NOW_PLAYER_CSS = `/* ===== 现代克制版播放页（低饱和 / 统一圆角 / 细腻字重 / 大留白） ===== */
+const NOW_PLAYER_CSS = `/* ===== 现代克制版播放页（低饱和 / 统一圆角 / 细腻字重 / 大留白 / 深浅主题自适应） ===== */
 
 /* 0) 令牌：氛围统一到封面主题色，极光降饱和 */
 .now-page{
@@ -324,7 +324,7 @@ const NOW_PLAYER_CSS = `/* ===== 现代克制版播放页（低饱和 / 统一�
   --aurora-c:color-mix(in srgb, rgb(var(--now-glow)) 40%, #c9a6ff);
 }
 
-/* 1) 氛围背景：低饱和柔和光晕，不做满屏发光 */
+/* 1) 氛围背景：低饱和柔和光晕，不做满屏发光（浅色主题进一步减淡） */
 .now-page .now-page__ambient{
   background:
     radial-gradient(ellipse 62% 50% at 16% 6%, rgba(var(--now-glow),.16), transparent 68%),
@@ -332,39 +332,46 @@ const NOW_PLAYER_CSS = `/* ===== 现代克制版播放页（低饱和 / 统一�
   filter:blur(4px) !important;
   opacity:1 !important;
 }
+[data-theme=light] .now-page .now-page__ambient{
+  background:
+    radial-gradient(ellipse 62% 50% at 16% 6%, rgba(var(--now-glow),.09), transparent 68%),
+    radial-gradient(ellipse 54% 44% at 88% 94%, rgba(var(--now-glow),.06), transparent 66%) !important;
+}
 .now-page .now-aurora__field{filter:none !important}
 
 /* 2) 封面：统一圆角 + 柔和投影，去掉彩色发光 */
 .now-page .now-cover{
   border-radius:16px !important;
-  box-shadow:0 22px 56px -20px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.08) !important;
+  box-shadow:0 22px 56px -20px rgba(0,0,0,.42), 0 0 0 1px var(--now-line) !important;
 }
 
-/* 3) 歌名 / 歌手 / 徽章 / 操作按钮 */
+/* 3) 歌名 / 歌手 / 徽章 / 操作按钮 —— 颜色全部走主题变量 */
 .now-page .now-cover-panel__title{
   white-space:normal !important;overflow:visible !important;text-overflow:clip !important;
   display:-webkit-box !important;-webkit-line-clamp:2;-webkit-box-orient:vertical;
   line-height:1.2 !important;font-size:clamp(26px,2.4vw,38px) !important;
   font-weight:650 !important;letter-spacing:-.02em !important;
+  color:var(--text) !important;
 }
-.now-page .now-cover-panel__artist{font-size:14px !important;font-weight:500 !important;opacity:.68 !important}
+.now-page .now-cover-panel__artist{font-size:14px !important;font-weight:500 !important;color:var(--now-muted) !important;opacity:1 !important}
 .now-page .now-cover-panel__badges{gap:8px !important}
 .now-page .now-cover-panel__badges span{
   padding:5px 11px !important;border-radius:8px !important;
-  background:rgba(255,255,255,.06) !important;border:1px solid rgba(255,255,255,.1) !important;
+  background:color-mix(in srgb, var(--text) 5%, transparent) !important;border:1px solid var(--now-line) !important;
   font-size:11px !important;font-weight:600 !important;letter-spacing:.02em !important;
-  color:rgba(255,255,255,.68) !important;
+  color:var(--now-muted) !important;
 }
 .now-page .now-chip{
-  border-radius:8px !important;border:1px solid rgba(255,255,255,.12) !important;
-  background:rgba(255,255,255,.05) !important;font-size:13px !important;font-weight:600 !important;
+  border-radius:8px !important;border:1px solid var(--now-line) !important;
+  background:color-mix(in srgb, var(--text) 5%, transparent) !important;font-size:13px !important;font-weight:600 !important;
+  color:var(--text) !important;
   padding:9px 16px !important;min-height:38px !important;
   transition:background .18s ease,border-color .18s ease,color .18s ease !important;
 }
-.now-page .now-chip:hover{background:rgba(255,255,255,.11) !important;border-color:rgba(255,255,255,.24) !important;color:#fff !important}
-.now-page .now-chip.is-active{background:rgb(var(--now-glow)) !important;border-color:transparent !important;color:#fff !important}
+.now-page .now-chip:hover{background:color-mix(in srgb, var(--text) 10%, transparent) !important;border-color:color-mix(in srgb, var(--text) 28%, transparent) !important;color:var(--text) !important}
+.now-page .now-chip.is-active{background:rgb(var(--now-glow)) !important;border-color:transparent !important;color:var(--on-accent, #fff) !important}
 
-/* 4) 歌词：当前行纯白聚焦（无发光/无放大），上下自然渐隐，垂直居中由 JS 跟随 */
+/* 4) 歌词：当前行用主题文字色 + 主题色强调，上下自然渐隐，垂直居中由 JS 跟随 */
 .now-page .now-lyrics{
   text-align:center !important;
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 90%,transparent 100%) !important;
@@ -375,17 +382,17 @@ const NOW_PLAYER_CSS = `/* ===== 现代克制版播放页（低饱和 / 统一�
 .now-page .music-lyric-text{justify-content:center !important;text-align:center !important}
 .now-page .now-lyrics__line.is-active,
 .now-page .now-lyrics__line.is-upcoming{
-  opacity:1 !important;font-size:clamp(22px,2vw,30px) !important;font-weight:650 !important;
-  color:#fff !important;text-shadow:none !important;transform:none !important;
+  opacity:1 !important;font-size:clamp(22px,2vw,30px) !important;font-weight:700 !important;
+  color:var(--text) !important;text-shadow:none !important;transform:none !important;
 }
-.now-page .now-lyrics__line.is-near{opacity:.68 !important}
-.now-page .now-lyrics__line.is-mid{opacity:.5 !important}
-.now-page .now-lyrics__line.is-far{opacity:.34 !important}
+.now-page .now-lyrics__line.is-near{opacity:.68 !important;color:var(--text) !important}
+.now-page .now-lyrics__line.is-mid{opacity:.5 !important;color:var(--text) !important}
+.now-page .now-lyrics__line.is-far{opacity:.34 !important;color:var(--text) !important}
 .now-page .now-lyrics__line.is-active .now-lyrics__text,
-.now-page .now-lyrics__line.is-active .music-lyric-text{color:#fff !important;font-weight:650 !important;text-shadow:none !important}
+.now-page .now-lyrics__line.is-active .music-lyric-text{color:var(--text) !important;font-weight:700 !important;text-shadow:none !important}
 .now-page .now-lyrics__empty{
   min-height:60% !important;gap:16px !important;padding:40px !important;
-  color:rgba(255,255,255,.5) !important;font-size:15px !important;
+  color:var(--now-muted) !important;font-size:15px !important;
   background:transparent !important;border-radius:16px !important;
 }
 .now-page .now-lyrics__empty:before{
@@ -395,34 +402,34 @@ const NOW_PLAYER_CSS = `/* ===== 现代克制版播放页（低饱和 / 统一�
   box-shadow:0 0 0 1px rgba(var(--now-glow),.24);margin-bottom:8px;
 }
 
-/* 5) 队列项 / 抽屉：去玻璃化，统一圆角 */
+/* 5) 队列项 / 抽屉：去玻璃化，统一圆角，颜色走主题变量 */
 .now-page .now-queue-item{transition:background .18s ease !important;border-radius:8px !important}
-.now-page .now-queue-item:hover{background:rgba(255,255,255,.06) !important;transform:none !important}
-.now-page .now-queue-item__pill{background:rgb(var(--now-glow)) !important;color:#fff !important;border-color:transparent !important}
+.now-page .now-queue-item:hover{background:color-mix(in srgb, var(--text) 6%, transparent) !important;transform:none !important}
+.now-page .now-queue-item__pill{background:rgb(var(--now-glow)) !important;color:var(--on-accent, #fff) !important;border-color:transparent !important}
 .now-page .now-queue-drawer__sheet{
-  background:rgba(18,18,22,.94) !important;border:1px solid rgba(255,255,255,.1) !important;
+  background:var(--panel, color-mix(in srgb, var(--bg) 94%, transparent)) !important;border:1px solid var(--now-line) !important;
   backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
 }
 
 /* ===== 桌面端（>=900px）：克制顶栏 + 左封面右歌词两栏 ===== */
 @media (min-width:900px){
   /* 6) 顶栏 */
-  .now-page .now-topbar{height:58px !important;padding:0 clamp(20px,3vw,44px) !important;border-bottom:1px solid rgba(255,255,255,.06) !important;background:transparent !important}
+  .now-page .now-topbar{height:58px !important;padding:0 clamp(20px,3vw,44px) !important;border-bottom:1px solid var(--now-line) !important;background:transparent !important}
   .now-page .now-topbar__center{gap:3px !important}
-  .now-page .now-topbar__center::before{content:"正在播放";display:inline-flex;font-size:12px !important;font-weight:650 !important;letter-spacing:.18em !important;color:rgba(255,255,255,.92) !important}
-  .now-page .now-topbar__source{font-size:11px !important;letter-spacing:.02em !important;color:rgba(255,255,255,.45) !important}
+  .now-page .now-topbar__center::before{content:"正在播放";display:inline-flex;font-size:12px !important;font-weight:650 !important;letter-spacing:.18em !important;color:var(--text) !important}
+  .now-page .now-topbar__source{font-size:11px !important;letter-spacing:.02em !important;color:var(--now-muted) !important}
   .now-page .now-topbar__btn{
     min-height:34px !important;height:34px !important;padding:0 12px !important;border-radius:8px !important;
-    border:1px solid rgba(255,255,255,.1) !important;background:transparent !important;
-    color:rgba(255,255,255,.6) !important;font-size:12px !important;font-weight:600 !important;
+    border:1px solid var(--now-line) !important;background:color-mix(in srgb, var(--text) 4%, transparent) !important;
+    color:var(--now-muted) !important;font-size:12px !important;font-weight:600 !important;
     transition:color .18s ease,background .18s ease,border-color .18s ease !important;
   }
   .now-page .now-topbar__btn--icon{width:34px !important;padding:0 !important}
   .now-page .now-topbar__btn:hover,
-  .now-page .now-topbar__btn.is-active{background:rgba(255,255,255,.07) !important;border-color:rgba(255,255,255,.2) !important;color:#fff !important}
+  .now-page .now-topbar__btn.is-active{background:color-mix(in srgb, var(--text) 9%, transparent) !important;border-color:color-mix(in srgb, var(--text) 24%, transparent) !important;color:var(--text) !important}
   .now-page .now-topbar__btn--back{justify-self:start !important}
   .now-page .now-topbar__right{gap:6px !important}
-  .now-page .now-topbar__right .now-topbar__btn--icon:last-child:hover{background:rgba(255,59,48,.14) !important;border-color:rgba(255,59,48,.4) !important;color:#ff6b6b !important}
+  .now-page .now-topbar__right .now-topbar__btn--icon:last-child:hover{background:rgba(255,59,48,.14) !important;border-color:rgba(255,59,48,.4) !important;color:#ff5b5b !important}
 
   /* 7) 主体两栏：左封面、右歌词，更大留白 */
   .now-page .now-main{
@@ -446,17 +453,18 @@ const NOW_PLAYER_CSS = `/* ===== 现代克制版播放页（低饱和 / 统一�
   .now-page .now-upnext,
   .now-page .now-mobile-tabs{display:none !important}
 
-  /* 8) 底栏：白色实心主播放键，去掉彩色发光 */
+  /* 8) 底栏：主播放键走主题强调色，去掉彩色发光 */
   .now-page .now-footer{border-top-color:transparent !important;background:transparent !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;padding:0 clamp(24px,3vw,48px) 24px !important}
   .now-page .now-footer__center{width:min(560px,60%) !important}
-  .now-page .now-progress__time{font-size:11px !important;color:rgba(255,255,255,.45) !important;font-variant-numeric:tabular-nums !important}
-  .now-page .now-ctrl{color:rgba(255,255,255,.55) !important;transition:color .18s ease,transform .18s ease !important}
-  .now-page .now-ctrl:hover{color:#fff !important;transform:scale(1.08) !important}
+  .now-page .now-progress__time{font-size:11px !important;color:var(--now-muted) !important;font-variant-numeric:tabular-nums !important}
+  .now-page .now-ctrl{color:var(--now-muted) !important;transition:color .18s ease,transform .18s ease !important}
+  .now-page .now-ctrl:hover{color:var(--text) !important;transform:scale(1.08) !important}
   .now-page .now-ctrl--primary{
     width:52px !important;height:52px !important;border-radius:50% !important;
     background:#fff !important;color:#111 !important;
-    box-shadow:0 8px 24px rgba(0,0,0,.35) !important;
+    box-shadow:0 8px 24px rgba(0,0,0,.28) !important;
   }
+  [data-theme=light] .now-page .now-ctrl--primary{box-shadow:0 0 0 1px rgba(var(--now-glow),.55),0 6px 18px rgba(0,0,0,.16) !important}
   .now-page .now-ctrl--primary:hover{transform:scale(1.05) !important;color:#111 !important;background:#fff !important}
   .now-page .now-ctrl--primary svg{color:#111 !important;fill:currentColor}
   .now-page .now-range::-webkit-slider-runnable-track{height:3px !important;border-radius:3px !important}
