@@ -408,26 +408,6 @@ export default function MusicMyPlaylistDetailPage() {
             <Button
               ghost
               size="large"
-              icon={<Play size={16} />}
-              disabled={!songs.length || playingAll}
-              onClick={() => {
-                if (!songs.length) return
-                void playPlaylist(songs)
-              }}
-              style={{
-                height: 48,
-                padding: '0 24px',
-                borderRadius: 16,
-                background: 'rgba(255, 255, 255, 0.1)',
-                borderColor: 'rgba(255, 255, 255, 0.2)',
-                color: '#fff',
-              }}
-            >
-              播放本页
-            </Button>
-            <Button
-              ghost
-              size="large"
               icon={<RefreshCcw size={16} />}
               onClick={() => void loadDetail()}
               loading={loading}
