@@ -24,8 +24,6 @@ import {
   SkipBack,
   Sun,
   SkipForward,
-  SlidersHorizontal,
-  Sparkles,
   Volume2,
   VolumeX,
   X,
@@ -34,25 +32,13 @@ import { sourceLabel } from './sources'
 import type { MusicQuality, SongSearchItem } from '../../types'
 import { useMusicPlayer, type PlayMode } from '../../context/MusicPlayerContext'
 import { useTheme } from '../../context/ThemeContext'
-import { useMusicAppearance } from '../../utils/musicAppearance'
-import {
-  extractAurora,
-  lowPowerDevice,
-  readGlowLevel,
-  writeGlowLevel,
-  GLOW_INTENSITY,
-  GLOW_OPTIONS,
-  type AuroraPalette,
-  type GlowLevel,
-} from './auroraVisual'
 import MusicCover from '../../components/MusicCover'
 import MusicLyricText from '../../components/MusicLyricText'
 import MusicLyricsSettings from '../../components/MusicLyricsSettings'
 import { useMusicFavorites } from '../../hooks/useMusicFavorites'
-import { coverUrlForSize, formatDuration } from '../../utils/musicPlayer'
+import { formatDuration } from '../../utils/musicPlayer'
 import '../../styles/now-playing.css'
-import '../../styles/aurora-now.css'
-// Apple Music 风独立深色皮肤：排在 now-playing/aurora-now 之后覆盖。
+// Apple Music 风独立深色皮肤：排在 now-playing 之后覆盖。
 import '../../styles/apple-music.css'
 
 const QUALITY_OPTIONS: Array<{ value: MusicQuality; label: string }> = [
@@ -73,41 +59,10 @@ function getPlayModeMeta(mode: PlayMode) {
   }
 }
 
-/** 单层极光光晕：把该歌曲自己的调色板钉在图层上，切歌交叉淡化时互不串色。 */
-function auroraLayerStyle(p: AuroraPalette): CSSProperties {
-  return {
-    '--aurora-a': p.a,
-    '--aurora-b': p.b,
-    '--aurora-c': p.c,
-  } as CSSProperties
-}
-
 export default function NowPlayingPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const theme = useTheme()
-
-  // 极光视觉设置（环境光强度持久化；动效复用音乐页的全局 appearance 设置）
-  const appearance = useMusicAppearance()
-  const lowPower = useMemo(() => lowPowerDevice(), [])
-  const [glowLevel, setGlowLevel] = useState<GlowLevel>(() => readGlowLevel(lowPower))
-  const [auroraOpen, setAuroraOpen] = useState(false)
-  const [pageVisible, setPageVisible] = useState(
-    () => typeof document === 'undefined' || !document.hidden,
-  )
-  const [reducedMotion, setReducedMotion] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-  )
-
-  // 封面取色 + 交叉淡化（替代旧的 blurred cover backdrop）
-  const [dominantColor, setDominantColor] = useState<string | null>(null)
-  const [auroraCurrent, setAuroraCurrent] = useState<AuroraPalette | null>(null)
-  const [auroraPrevious, setAuroraPrevious] = useState<AuroraPalette | null>(null)
-  const [auroraSeq, setAuroraSeq] = useState(0)
-  const auroraCurrentRef = useRef<AuroraPalette | null>(null)
-  const crossfadeTimerRef = useRef<number | null>(null)
 
   const [qualityOpen, setQualityOpen] = useState(false)
   const [queueOpen, setQueueOpen] = useState(false)
@@ -158,11 +113,6 @@ export default function NowPlayingPage() {
     if (location.key && location.key !== 'default') navigate(-1)
     else navigate('/music', { replace: true })
   }, [location.key, navigate])
-
-  const coverSampleUrl = useMemo(
-    () => coverUrlForSize(current?.coverUrl, 48),
-    [current?.coverUrl],
-  )
 
   const currentRow = useMemo<SongSearchItem | null>(() => {
     if (!current) return null
@@ -218,11 +168,6 @@ export default function NowPlayingPage() {
     void favoriteState.toggleFavorite(currentRow)
   }, [currentRow, favoriteState, isFavoriteLoading])
 
-  const changeGlow = useCallback((level: GlowLevel) => {
-    setGlowLevel(level)
-    writeGlowLevel(level)
-  }, [])
-
   // Lock the page behind the player and wire global shortcuts. The bar itself is
   // unmounted on this route, so these handlers are the only ones active here.
   useEffect(() => {
@@ -260,7 +205,6 @@ export default function NowPlayingPage() {
         if (hasVisibleOverlay) {
           setQueueOpen(false)
           setQualityOpen(false)
-          setAuroraOpen(false)
           return
         }
         close()
@@ -320,69 +264,6 @@ export default function NowPlayingPage() {
     volume,
   ])
 
-  // 封面取色 + 切歌交叉淡化：沿用 --now-cover-opacity / now-cover-fade 机制，
-  // 只是把「模糊大图」换成低分辨率 CSS 渐光晕。取色来自小缩略图（共用浏览器
-  // 缓存，不重复请求大图），失败时平滑降级为空光晕，绝不影响播放。
-  useEffect(() => {
-    let mounted = true
-
-    const apply = (palette: AuroraPalette | null) => {
-      if (!mounted) return
-      const previous = auroraCurrentRef.current
-      setAuroraPrevious(previous === palette ? null : previous)
-      auroraCurrentRef.current = palette
-      setDominantColor(palette ? palette.dominant : null)
-      setAuroraCurrent(palette)
-      // 递增 key 让 is-current/is-previous 图层重新挂载，重放淡入/淡出动画。
-      setAuroraSeq((seq) => seq + 1)
-      if (crossfadeTimerRef.current !== null) {
-        window.clearTimeout(crossfadeTimerRef.current)
-        crossfadeTimerRef.current = null
-      }
-      if (previous) {
-        crossfadeTimerRef.current = window.setTimeout(() => {
-          if (mounted) setAuroraPrevious(null)
-          crossfadeTimerRef.current = null
-        }, 540)
-      }
-    }
-
-    if (!coverSampleUrl) {
-      apply(null)
-      return () => {
-        mounted = false
-      }
-    }
-    extractAurora(coverSampleUrl).then(apply).catch(() => apply(null))
-    return () => {
-      mounted = false
-    }
-  }, [coverSampleUrl])
-
-  useEffect(() => {
-    return () => {
-      if (crossfadeTimerRef.current !== null) {
-        window.clearTimeout(crossfadeTimerRef.current)
-      }
-    }
-  }, [])
-
-  // 页面切后台时停止装饰动画；回到前台恢复。
-  useEffect(() => {
-    const onVisibility = () => setPageVisible(!document.hidden)
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => document.removeEventListener('visibilitychange', onVisibility)
-  }, [])
-
-  // 系统「减少动态效果」偏好，完全降级装饰动画。
-  useEffect(() => {
-    const query = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-    if (!query) return
-    const onChange = () => setReducedMotion(query.matches)
-    query.addEventListener?.('change', onChange)
-    return () => query.removeEventListener?.('change', onChange)
-  }, [])
-
   // Keep the active lyric line centred without restarting the smooth scroll on
   // every timeupdate. Only the intro falls back to the first line.
   useEffect(() => {
@@ -422,20 +303,6 @@ export default function NowPlayingPage() {
   const progressValueText = `${formatDuration(
     Math.min(currentTime, duration || currentTime),
   )} / ${formatDuration(duration)}`
-  // 装饰动效主开关：用户关闭动效 / 系统减少动效 / 页面切后台时全部停止。
-  const animated = appearance.motion && !reducedMotion && pageVisible
-  const glowStyle = {
-    ...(dominantColor ? { '--now-glow': dominantColor } : {}),
-    ...(auroraCurrent
-      ? {
-          '--aurora-a': auroraCurrent.a,
-          '--aurora-b': auroraCurrent.b,
-          '--aurora-c': auroraCurrent.c,
-        }
-      : {}),
-    '--aurora-intensity': GLOW_INTENSITY[glowLevel],
-  } as CSSProperties
-
   const updateProgressHover = (clientX: number, target: HTMLDivElement) => {
     if (!duration) return
     const rect = target.getBoundingClientRect()
@@ -466,54 +333,6 @@ export default function NowPlayingPage() {
           {preferredQuality === item.value && <span>当前</span>}
         </button>
       ))}
-    </div>
-  )
-
-  const auroraSettings = (
-    <div className="now-aurora-settings">
-      <div className="now-aurora-settings__head">
-        <Sparkles size={15} />
-        <span>Aurora Live · 极光现场</span>
-      </div>
-      <div className="now-aurora-settings__group">
-        <span className="now-aurora-settings__label">环境光强度</span>
-        <div className="now-aurora-settings__seg" role="group" aria-label="环境光强度">
-          {GLOW_OPTIONS.map((opt) => (
-            <button
-              key={opt.level}
-              type="button"
-              className={glowLevel === opt.level ? 'is-active' : ''}
-              aria-pressed={glowLevel === opt.level}
-              onClick={() => changeGlow(opt.level)}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={!appearance.motion}
-        className="now-aurora-settings__toggle"
-        onClick={() => appearance.setMotion(!appearance.motion)}
-      >
-        <span className="now-aurora-settings__toggle-copy">
-          关闭动效
-          <small>封面呼吸 / 极光漂移 / 切歌转场</small>
-        </span>
-        <span
-          className={`now-aurora-settings__switch${appearance.motion ? '' : ' is-on'}`}
-          aria-hidden="true"
-        >
-          <span className="now-aurora-settings__switch-thumb" />
-        </span>
-      </button>
-      {lowPower && (
-        <p className="now-aurora-settings__note">
-          已按设备性能自动降低装饰动效，播放不受影响。
-        </p>
-      )}
     </div>
   )
 
@@ -731,32 +550,11 @@ export default function NowPlayingPage() {
   return (
     <div
       className="now-page"
-      style={glowStyle}
-      data-aurora-anim={animated ? 'on' : 'off'}
-      data-aurora-low={lowPower ? 'true' : 'false'}
-      data-aurora-glow={glowLevel}
       role="dialog"
       aria-modal="true"
       aria-label="正在播放"
     >
-      <div className="now-page__ambient" aria-hidden="true">
-        <div className="now-aurora__field">
-          {auroraPrevious && (
-            <div
-              key={`prev-${auroraSeq}`}
-              className="now-aurora__layer is-previous"
-              style={auroraLayerStyle(auroraPrevious)}
-            />
-          )}
-          {auroraCurrent && (
-            <div
-              key={`cur-${auroraSeq}`}
-              className="now-aurora__layer is-current"
-              style={auroraLayerStyle(auroraCurrent)}
-            />
-          )}
-        </div>
-      </div>
+      <div className="now-page__ambient" aria-hidden="true" />
 
       <div className="now-page__shell">
         <header className="now-topbar">
@@ -891,23 +689,6 @@ export default function NowPlayingPage() {
                 title={`音质 · ${current.actualQuality || preferredQuality}`}
               >
                 <AudioLines size={17} />
-              </button>
-            </Popover>
-            <Popover
-              trigger="click"
-              placement="topRight"
-              overlayClassName="now-aurora-popover"
-              content={auroraSettings}
-              open={auroraOpen}
-              onOpenChange={setAuroraOpen}
-            >
-              <button
-                type="button"
-                className={`now-ctrl${auroraOpen ? ' is-active' : ''}`}
-                aria-label="Aurora Live 极光视觉设置"
-                title="Aurora Live · 极光现场"
-              >
-                <SlidersHorizontal size={17} />
               </button>
             </Popover>
             <button
