@@ -491,6 +491,25 @@ const NOW_PLAYER_JS = `
   var t = setInterval(centerLyric, 400);
   centerLyric();
   setTimeout(function () { clearInterval(t); }, 30 * 60 * 1000);
+
+  // 「我的歌单」详情页：移除历史遗留的「播放本页」按钮，只保留「全部播放」。
+  // 点播放即播整个歌单，与其它详情页（播放全部）行为一致。
+  function stripPageOnlyPlay() {
+    var btns = document.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      var label = (btns[i].textContent || '').trim();
+      if (label === '\u64ad\u653e\u672c\u9875') {
+        btns[i].style.setProperty('display', 'none', 'important');
+      }
+    }
+  }
+  stripPageOnlyPlay();
+  if (window.MutationObserver) {
+    var mo = new MutationObserver(function () { stripPageOnlyPlay(); });
+    mo.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  }
+  var t2 = setInterval(stripPageOnlyPlay, 500);
+  setTimeout(function () { clearInterval(t2); }, 30 * 60 * 1000);
 })();
 `;
 
