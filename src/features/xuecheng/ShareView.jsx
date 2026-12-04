@@ -21,6 +21,12 @@ export function shareUrl(token) {
   return `${window.location.origin}${base}${shareHash(token)}`;
 }
 
+/** 独立静态网页版地址：/doc/?t=<token>，阿里文档式阅读体验，可一键导出单文件 HTML */
+export function docSiteUrl(token) {
+  if (!token) return "";
+  return `${window.location.origin}/doc/?t=${encodeURIComponent(token)}`;
+}
+
 /** 复制到剪贴板：优先 Clipboard API，HTTP 环境下退回到 execCommand */
 export async function copyText(text) {
   try {
@@ -128,6 +134,9 @@ export default function SharePage({ token, onHome }) {
             只读分享
           </span>
           {copied && <span className="share-toast">{copied}</span>}
+          <a className="share-btn ghost" href={docSiteUrl(token)} target="_blank" rel="noopener noreferrer">
+            静态网页版 ↗
+          </a>
           <button className="share-btn ghost" onClick={copy}>
             复制链接
           </button>
@@ -266,9 +275,16 @@ export function ShareDialog({ doc, onClose, onUpdate }) {
                 在新窗口预览 ↗
               </a>
               <span className="share-mini-sep" />
+              <a className="share-mini" href={docSiteUrl(token)} target="_blank" rel="noopener noreferrer">
+                静态网页版 ↗
+              </a>
+              <span className="share-mini-sep" />
               <span className="share-mini-muted">
                 {share?.views ? `已被浏览 ${share.views} 次` : "还没有人访问"}
               </span>
+            </div>
+            <div className="share-note share-note-static">
+              <b>静态网页版</b>：阿里文档式阅读页，带目录大纲，可一键导出为可离线打开的单文件 HTML。
             </div>
 
             <div className="share-note">

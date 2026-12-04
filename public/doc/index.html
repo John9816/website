@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>文档 · 静态网页</title>
+<style id="doc-style">
+/* ============ 主题变量 ============ */
+:root {
+  --bg: #ffffff;
+  --panel: #f7f8fa;
+  --panel-2: #f2f3f5;
+  --text: #1f2329;
+  --text-dim: #646a73;
+  --text-faint: #8f959e;
+  --border: #e5e6eb;
+  --border-soft: #f0f1f2;
+  --accent: #3370ff;
+  --accent-hover: #245bdb;
+  --accent-soft: #e8f0ff;
+  --on-accent: #ffffff;
+  --code-bg: #1e1f22;
+  --code-text: #e6e6e6;
+  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 8px 30px rgba(0,0,0,.04);
+  --radius: 10px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+[data-theme="dark"] {
+  --bg: #1f2023;
+  --panel: #252629;
+  --panel-2: #2b2c30;
+  --text: #e5e6eb;
+  --text-dim: #a6a9b0;
+  --text-faint: #7e828b;
+  --border: #3a3b40;
+  --border-soft: #303135;
+  --accent: #4c8dff;
+  --accent-hover: #6aa0ff;
+  --accent-soft: #1c2c47;
+  --on-accent: #ffffff;
+  --code-bg: #141518;
+  --code-text: #e6e6e6;
+  --shadow: 0 1px 3px rgba(0,0,0,.3), 0 8px 30px rgba(0,0,0,.25);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+  font-size: 15px;
+}
+
+/* ============ 顶部栏 ============ */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 56px; display: flex; align-items: center; gap: 12px;
+  padding: 0 20px; background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 9px; text-decoration: none; color: var(--text); flex: none; }
+.brand-mark {
+  width: 28px; height: 28px; border-radius: 7px; background: var(--accent);
+  color: var(--on-accent); font-weight: 800; font-size: 14px;
+  display: grid; place-items: center; letter-spacing: -.5px;
+}
+.brand-name { font-weight: 650; font-size: 14px; }
+.topbar-sep { width: 1px; height: 22px; background: var(--border); flex: none; }
+.doc-crumb { color: var(--text-dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.tbtn {
+  appearance: none; border: 1px solid var(--border); background: var(--bg);
+  color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px;
+  font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  transition: background .15s, border-color .15s, transform .1s; line-height: 1.2;
+}
+.tbtn:hover { background: var(--panel); border-color: var(--text-faint); }
+.tbtn:active { transform: translateY(1px); }
+.tbtn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.tbtn.primary:hover { background: var(--accent-hover); }
+.tbtn svg { width: 15px; height: 15px; }
+.badge-readonly { color: var(--text-dim); font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.badge-readonly i { width: 7px; height: 7px; border-radius: 50%; background: #34c724; display: inline-block; }
+
+/* ============ 布局 ============ */
+.layout { display: flex; align-items: flex-start; max-width: 100%; }
+.toc {
+  position: sticky; top: 56px; align-self: flex-start;
+  width: 268px; flex: none; height: calc(100vh - 56px);
+  overflow-y: auto; padding: 26px 16px 40px 20px;
+  border-right: 1px solid var(--border); background: var(--panel);
+}
+.toc-title { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--text-faint); text-transform: uppercase; margin: 0 0 12px 8px; }
+.toc-list { list-style: none; margin: 0; padding: 0; }
+.toc-list a {
+  display: block; color: var(--text-dim); text-decoration: none; font-size: 13px;
+  padding: 6px 10px; border-radius: 6px; border-left: 2px solid transparent;
+  margin: 1px 0; line-height: 1.5; transition: color .12s, background .12s;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.toc-list a:hover { color: var(--text); background: var(--panel-2); }
+.toc-list a.active { color: var(--accent); background: var(--accent-soft); border-left-color: var(--accent); font-weight: 600; }
+.toc-list .lv1 { padding-left: 10px; font-weight: 600; }
+.toc-list .lv2 { padding-left: 22px; }
+.toc-list .lv3 { padding-left: 34px; font-size: 12.5px; }
+.toc-list .lv4, .toc-list .lv5, .toc-list .lv6 { padding-left: 44px; font-size: 12.5px; }
+
+.main { flex: 1; min-width: 0; }
+.paper { max-width: none; margin: 0 auto; padding: 44px clamp(20px, 5vw, 72px) 120px; }
+.paper-head { border-bottom: 1px solid var(--border); padding-bottom: 26px; margin-bottom: 32px; }
+.paper-title { font-size: clamp(26px, 3.4vw, 38px); font-weight: 750; line-height: 1.3; letter-spacing: -.02em; margin: 0 0 14px; }
+.paper-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: var(--text-faint); font-size: 13px; }
+.paper-meta .sep { width: 1px; height: 12px; background: var(--border); }
+.paper-meta b { color: var(--text-dim); font-weight: 600; }
+
+/* ============ 正文排版 ============ */
+.doc-body { font-size: 15.5px; }
+.doc-body > *:first-child { margin-top: 0; }
+.doc-body h1, .doc-body h2, .doc-body h3, .doc-body h4, .doc-body h5, .doc-body h6 {
+  color: var(--text); font-weight: 700; line-height: 1.35; scroll-margin-top: 76px;
+}
+.doc-body h1 { font-size: 30px; margin: 42px 0 18px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.doc-body h2 { font-size: 24px; margin: 36px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border-soft); }
+.doc-body h3 { font-size: 20px; margin: 28px 0 12px; }
+.doc-body h4 { font-size: 17px; margin: 24px 0 10px; }
+.doc-body h5 { font-size: 15.5px; margin: 20px 0 8px; }
+.doc-body h6 { font-size: 14px; margin: 18px 0 8px; color: var(--text-dim); }
+.doc-body p { margin: 12px 0; }
+.doc-body a { color: var(--accent); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.doc-body a:hover { color: var(--accent-hover); border-bottom-color: var(--accent-hover); }
+.doc-body a::after { content: "↗"; font-size: .78em; margin-left: 3px; opacity: .7; }
+.doc-body ul, .doc-body ol { margin: 12px 0; padding-left: 26px; }
+.doc-body li { margin: 5px 0; }
+.doc-body li > p { margin: 3px 0; }
+.doc-body blockquote {
+  margin: 18px 0; padding: 10px 18px; border-left: 3px solid var(--accent);
+  background: var(--accent-soft); border-radius: 0 8px 8px 0; color: var(--text-dim);
+}
+.doc-body blockquote p { margin: 4px 0; }
+.doc-body hr { border: 0; border-top: 1px solid var(--border); margin: 30px 0; }
+.doc-body strong { font-weight: 700; }
+.doc-body s { color: var(--text-faint); }
+.doc-body mark { background: #fff3a3; color: #1f2329; padding: 1px 2px; border-radius: 3px; }
+[data-theme="dark"] .doc-body mark { background: #6b5b00; color: #fff; }
+.inline-code { font-family: var(--mono); font-size: .88em; background: var(--panel-2); color: #d6336c; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border); }
+[data-theme="dark"] .inline-code { color: #ff9ec2; }
+
+/* 提示块 */
+.callout { display: flex; gap: 12px; margin: 18px 0; padding: 14px 16px; border-radius: 10px; border: 1px solid; line-height: 1.7; }
+.callout-icon { flex: none; font-size: 18px; line-height: 1.4; }
+.callout > div:last-child { min-width: 0; flex: 1; }
+.callout > div:last-child > *:first-child { margin-top: 0; }
+.callout > div:last-child > *:last-child { margin-bottom: 0; }
+.callout-info { background: #eef4ff; border-color: #cfe0ff; }
+.callout-info .callout-icon::after { content: "ℹ️"; }
+.callout-success { background: #eaf8ef; border-color: #c6ecd2; }
+.callout-success .callout-icon::after { content: "✅"; }
+.callout-warning { background: #fff7e6; border-color: #ffe0a3; }
+.callout-warning .callout-icon::after { content: "⚠️"; }
+.callout-danger { background: #ffeff0; border-color: #ffd0d4; }
+.callout-danger .callout-icon::after { content: "⛔"; }
+[data-theme="dark"] .callout-info { background: #16233c; border-color: #28406e; }
+[data-theme="dark"] .callout-success { background: #142c1f; border-color: #24563a; }
+[data-theme="dark"] .callout-warning { background: #332810; border-color: #5c481c; }
+[data-theme="dark"] .callout-danger { background: #35191c; border-color: #633037; }
+
+/* 折叠块 */
+.toggle-block { margin: 16px 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.toggle-block > summary { cursor: pointer; padding: 12px 16px; background: var(--panel); font-weight: 600; list-style: none; user-select: none; }
+.toggle-block > summary::-webkit-details-marker { display: none; }
+.toggle-block > summary::before { content: "▸"; display: inline-block; margin-right: 8px; transition: transform .15s; color: var(--text-faint); }
+.toggle-block[open] > summary::before { transform: rotate(90deg); }
+.toggle-block > .toggle-body { padding: 4px 16px 12px; }
+
+/* 任务列表 */
+.task-list { list-style: none; padding-left: 4px; }
+.task-item { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0; }
+.task-checkbox { width: 17px; height: 17px; border: 1.5px solid var(--text-faint); border-radius: 4px; flex: none; margin-top: 4px; display: grid; place-items: center; font-size: 12px; color: #fff; }
+.task-item.checked .task-checkbox { background: var(--accent); border-color: var(--accent); }
+.task-item.checked .task-checkbox::after { content: "✓"; }
+.task-item.checked .task-body { color: var(--text-faint); text-decoration: line-through; }
+.task-body { flex: 1; min-width: 0; }
+
+/* 代码块 */
+.code-wrap { position: relative; margin: 20px 0; border-radius: 10px; overflow: hidden; background: var(--code-bg); box-shadow: var(--shadow); }
+.code-bar { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; background: rgba(255,255,255,.05); border-bottom: 1px solid rgba(255,255,255,.08); }
+.code-lang { font-family: var(--mono); font-size: 11px; color: #9aa0a6; text-transform: uppercase; letter-spacing: .08em; }
+.copy-code { appearance: none; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #cfd3d7; font-size: 11.5px; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-family: inherit; }
+.copy-code:hover { background: rgba(255,255,255,.14); color: #fff; }
+.code-wrap pre { margin: 0; padding: 16px 18px; overflow-x: auto; color: var(--code-text); font-family: var(--mono); font-size: 13px; line-height: 1.65; tab-size: 2; }
+.code-wrap code { font-family: inherit; }
+.tk-kw { color: #c792ea; }
+.tk-str { color: #c3e88d; }
+.tk-num { color: #f78c6c; }
+.tk-com { color: #6b7280; font-style: italic; }
+.tk-fn { color: #82aaff; }
+
+/* 表格 */
+.table-wrap { margin: 20px 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+.doc-body table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; }
+.doc-body th, .doc-body td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border-soft); padding: 10px 12px; text-align: left; vertical-align: top; word-break: break-word; }
+.doc-body th:last-child, .doc-body td:last-child { border-right: 0; }
+.doc-body tr:last-child td { border-bottom: 0; }
+.doc-body thead th { background: var(--panel); font-weight: 650; color: var(--text); position: sticky; top: 0; }
+.doc-body tbody tr:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+.doc-body td p { margin: 0; }
+.doc-body td > :first-child { margin-top: 0; }
+.doc-body td > :last-child { margin-bottom: 0; }
+
+/* 投票 / 问卷（只读卡片） */
+.poll-block, .survey-block { margin: 18px 0; border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; background: var(--panel); }
+.poll-q, .survey-title { font-weight: 650; margin-bottom: 10px; }
+.poll-opt, .survey-field { padding: 7px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; margin: 6px 0; font-size: 14px; }
+.poll-foot, .survey-foot { color: var(--text-faint); font-size: 12px; margin-top: 10px; }
+.doc-body figure { margin: 20px 0; text-align: center; }
+.doc-body figure img { max-width: 100%; height: auto; border-radius: 8px; }
+
+/* 加载 / 错误 / 空 */
+.state { max-width: 560px; margin: 16vh auto; padding: 0 24px; text-align: center; color: var(--text-dim); }
+.spinner { width: 34px; height: 34px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 18px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.state h2 { color: var(--text); font-size: 20px; margin: 0 0 8px; }
+.state .hint { font-size: 13px; color: var(--text-faint); margin-top: 14px; }
+.state .emoji { font-size: 40px; margin-bottom: 12px; }
+
+/* 回到顶部 */
+.to-top { position: fixed; right: 22px; bottom: 22px; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg); color: var(--text-dim); cursor: pointer; box-shadow: var(--shadow); display: none; place-items: center; font-size: 18px; z-index: 40; }
+.to-top.show { display: grid; }
+.to-top:hover { color: var(--accent); border-color: var(--accent); }
+
+/* toast */
+.toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--bg); padding: 9px 18px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: .25s; z-index: 100; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ============ 导出模式（纯静态、可离线） ============ */
+body.export-mode .topbar, body.export-mode .toc, body.export-mode .to-top, body.export-mode .copy-code, body.export-mode .toast { display: none !important; }
+body.export-mode .paper { padding: 40px clamp(20px, 7vw, 90px) 80px; max-width: 1040px; }
+body.export-mode .paper-title { font-size: 32px; }
+.export-toc { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin-bottom: 34px; }
+.export-toc h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .1em; color: var(--text-faint); text-transform: uppercase; }
+.export-toc ol { margin: 0; padding-left: 22px; columns: 2; }
+.export-toc a { color: var(--text-dim); text-decoration: none; font-size: 13.5px; display: block; padding: 2px 0; }
+.export-toc a:hover { color: var(--accent); }
+
+@media (max-width: 860px) {
+  .toc { display: none; }
+  .paper { padding: 28px 18px 90px; }
+  .doc-crumb { display: none; }
+  .badge-readonly { display: none; }
+  .tbtn .lbl { display: none; }
+}
+@media print {
+  .topbar, .toc, .to-top, .copy-code, .toast { display: none !important; }
+  .paper { padding: 0; }
+  body { background: #fff; color: #000; }
+  .doc-body a { color: #0645ad; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="/editor/" title="打开知识库">
+    <span class="brand-mark">知</span>
+    <span class="brand-name">知识库</span>
+  </a>
+  <span class="topbar-sep"></span>
+  <span class="doc-crumb" id="crumb">静态文档</span>
+  <div class="top-actions">
+    <span class="badge-readonly"><i></i>静态网页</span>
+    <button class="tbtn" id="themeBtn" title="切换主题">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v1m0 16v1M4.2 5.6l.7.7m13.4 13.4.7.7M3 12h1m16 0h1M5.6 19.8l.7-.7M19.4 4.2l-.7.7"/><circle cx="12" cy="12" r="4"/></svg>
+    </button>
+    <button class="tbtn" id="copyLinkBtn" title="复制页面链接">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+      <span class="lbl">复制链接</span>
+    </button>
+    <button class="tbtn primary" id="exportBtn" title="导出为自包含静态 HTML">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <span class="lbl">导出网页</span>
+    </button>
+  </div>
+</header>
+
+<div class="layout" id="layout">
+  <aside class="toc" id="toc">
+    <p class="toc-title">本页目录</p>
+    <ul class="toc-list" id="tocList"></ul>
+  </aside>
+  <main class="main">
+    <article class="paper" id="paper"></article>
+  </main>
+</div>
+
+<button class="to-top" id="toTop" title="回到顶部">↑</button>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 工具 ---------- */
+  var $ = function (s) { return document.querySelector(s); };
+  function escapeHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function safeUrl(u) {
+    u = String(u || "").trim();
+    if (/^(https?:|mailto:|\/|#)/i.test(u)) return u;
+    return "#";
+  }
+  function toast(msg) {
+    var t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+  function getToken() {
+    var qs = new URLSearchParams(location.search).get("t");
+    if (qs) return qs;
+    var h = location.hash.replace(/^#\/?/, "").replace(/^s\//, "");
+    return h || "";
+  }
+
+  /* ---------- 主题 ---------- */
+  function applyTheme(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem("docsite-theme", t); } catch (e) {}
+  }
+  (function initTheme() {
+    var saved = null; try { saved = localStorage.getItem("docsite-theme"); } catch (e) {}
+    var preferDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(saved || (preferDark ? "dark" : "light"));
+  })();
+  $("#themeBtn").addEventListener("click", function () {
+    var cur = document.documentElement.getAttribute("data-theme");
+    applyTheme(cur === "dark" ? "light" : "dark");
+  });
+
+  /* ---------- 语法高亮（轻量，无外部依赖） ---------- */
+  var KEYWORDS = {
+    js: "const let var function return if else for while class new this import export from default async await try catch throw typeof instanceof of in do switch case break continue extends super null undefined true false",
+    ts: "const let var function return if else for while class new this import export from default async await try catch type interface enum implements public private protected readonly null undefined true false",
+    python: "def class return if elif else for while in import from as try except finally with lambda pass break continue global nonlocal True False None self async await yield raise assert",
+    java: "public private protected class interface extends implements static final void int long double float boolean char String new return if else for while try catch throw this super null true false package import",
+    sql: "SELECT FROM WHERE INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE ALTER DROP JOIN LEFT RIGHT INNER OUTER ON GROUP BY ORDER HAVING LIMIT AS AND OR NOT NULL DISTINCT INDEX PRIMARY KEY",
+    bash: "if then else elif fi for in do done while case esac function return echo export local source cd set unset sudo apt npm node git curl",
+    css: "color background display flex grid margin padding border width height font position absolute relative fixed top left right bottom",
+    html: "div span a p h1 h2 h3 h4 h5 h6 ul ol li table thead tbody tr td th img script style link"
+  };
+  var DEFAULT_KW = KEYWORDS.js;
+  function highlight(code, lang) {
+    lang = (lang || "").toLowerCase();
+    var kwSet = {};
+    (KEYWORDS[lang] || DEFAULT_KW).split(/\s+/).forEach(function (w) { kwSet[w] = 1; });
+    var out = "", i = 0, n = code.length;
+    function isWord(c) { return /[A-Za-z0-9_$]/.test(c); }
+    while (i < n) {
+      var c = code[i];
+      // 行注释
+      if ((c === "/" && code[i + 1] === "/") || (lang === "python" || lang === "bash") && c === "#") {
+        var j = code.indexOf("\n", i); if (j < 0) j = n;
+        out += '<span class="tk-com">' + escapeHtml(code.slice(i, j)) + "</span>"; i = j; continue;
+      }
+      // 块注释
+      if (c === "/" && code[i + 1] === "*") {
+        var k = code.indexOf("*/", i + 2); k = k < 0 ? n : k + 2;
+        out += '<span class="tk-com">' + escapeHtml(code.slice(i, k)) + "</span>"; i = k; continue;
+      }
+      // 字符串
+      if (c === '"' || c === "'" || c === "`") {
+        var q = c, s = i++; 
+        while (i < n) { if (code[i] === "\\") { i += 2; continue; } if (code[i] === q) { i++; break; } i++; }
+        out += '<span class="tk-str">' + escapeHtml(code.slice(s, i)) + "</span>"; continue;
+      }
+      // 数字
+      if (/[0-9]/.test(c)) {
+        var d = i; while (i < n && /[0-9.]/.test(code[i])) i++;
+        out += '<span class="tk-num">' + escapeHtml(code.slice(d, i)) + "</span>"; continue;
+      }
+      // 标识符 / 关键字
+      if (isWord(c)) {
+        var w = i; while (i < n && isWord(code[i])) i++;
+        var word = code.slice(w, i);
+        if (kwSet[word]) out += '<span class="tk-kw">' + escapeHtml(word) + "</span>";
+        else if (code[i] === "(") out += '<span class="tk-fn">' + escapeHtml(word) + "</span>";
+        else out += escapeHtml(word);
+        continue;
+      }
+      out += escapeHtml(c); i++;
+    }
+    return out;
+  }
+
+  /* ---------- 渲染器：ProseMirror JSON → HTML ---------- */
+  var OUTLINE = [];
+  function collectText(node) {
+    if (!node) return "";
+    if (node.type === "text") return node.text || "";
+    var s = "";
+    (node.content || []).forEach(function (c) { s += collectText(c); });
+    return s;
+  }
+  function renderText(node) {
+    var html = escapeHtml(node.text || "");
+    (node.marks || []).forEach(function (m) {
+      switch (m.type) {
+        case "strong": html = "<strong>" + html + "</strong>"; break;
+        case "em": html = "<em>" + html + "</em>"; break;
+        case "code": html = '<code class="inline-code">' + html + "</code>"; break;
+        case "underline": html = "<u>" + html + "</u>"; break;
+        case "strikethrough": html = "<s>" + html + "</s>"; break;
+        case "highlight": html = "<mark>" + html + "</mark>"; break;
+        case "superscript": html = "<sup>" + html + "</sup>"; break;
+        case "subscript": html = "<sub>" + html + "</sub>"; break;
+        case "textColor": html = '<span style="color:' + escapeHtml(m.attrs && m.attrs.color || "") + '">' + html + "</span>"; break;
+        case "bgColor": html = '<span style="background-color:' + escapeHtml(m.attrs && m.attrs.color || "") + '">' + html + "</span>"; break;
+        case "fontSize": html = '<span style="font-size:' + escapeHtml(m.attrs && m.attrs.size || "") + '">' + html + "</span>"; break;
+        case "link":
+          html = '<a href="' + escapeHtml(safeUrl(m.attrs && m.attrs.href)) + '" target="_blank" rel="noopener noreferrer"' +
+            (m.attrs && m.attrs.title ? ' title="' + escapeHtml(m.attrs.title) + '"' : "") + ">" + html + "</a>";
+          break;
+      }
+    });
+    return html;
+  }
+  function renderNodes(nodes) {
+    return (nodes || []).map(renderNode).join("");
+  }
+  function renderNode(node) {
+    if (!node) return "";
+    var t = node.type, a = node.attrs || {}, ch = node.content || [];
+    switch (t) {
+      case "text": return renderText(node);
+      case "paragraph": return "<p>" + renderNodes(ch) + "</p>";
+      case "heading": {
+        var lv = Math.min(6, Math.max(1, parseInt(a.level, 10) || 1));
+        var txt = collectText(node);
+        var id = "sec-" + OUTLINE.length;
+        var align = a.align ? ' style="text-align:' + escapeHtml(a.align) + '"' : "";
+        OUTLINE.push({ level: lv, text: txt, id: id });
+        return "<h" + lv + ' id="' + id + '"' + align + ">" + renderNodes(ch) + "</h" + lv + ">";
+      }
+      case "code_block": {
+        var lang = a.language || "";
+        var code = collectText(node);
+        return '<div class="code-wrap"><div class="code-bar"><span class="code-lang">' + escapeHtml(lang || "text") +
+          '</span><button class="copy-code" type="button">复制</button></div><pre><code>' + highlight(code, lang) + "</code></pre></div>";
+      }
+      case "callout": {
+        var ty = a.type || "info";
+        if (["info", "success", "warning", "danger"].indexOf(ty) < 0) ty = "info";
+        return '<div class="callout callout-' + ty + '"><div class="callout-icon"></div><div>' + renderNodes(ch) + "</div></div>";
+      }
+      case "toggle": {
+        var open = a.open !== false ? " open" : "";
+        return '<details class="toggle-block"' + open + '><summary>' + escapeHtml(a.summary || "折叠内容") +
+          '</summary><div class="toggle-body">' + renderNodes(ch) + "</div></details>";
+      }
+      case "task_list": return '<ul class="task-list">' + renderNodes(ch) + "</ul>";
+      case "task_item": {
+        var checked = a.checked ? " checked" : "";
+        return '<li class="task-item' + checked + '"><span class="task-checkbox"></span><div class="task-body">' + renderNodes(ch) + "</div></li>";
+      }
+      case "blockquote": return "<blockquote>" + renderNodes(ch) + "</blockquote>";
+      case "horizontal_rule": return "<hr>";
+      case "hard_break": return "<br>";
+      case "image": {
+        var src = safeUrl(a.src), alt = escapeHtml(a.alt || "");
+        return '<figure><img src="' + escapeHtml(src) + '" alt="' + alt + '" loading="lazy"></figure>';
+      }
+      case "bullet_list": return "<ul>" + renderNodes(ch) + "</ul>";
+      case "ordered_list": return "<ol>" + renderNodes(ch) + "</ol>";
+      case "list_item": return "<li>" + renderNodes(ch) + "</li>";
+      case "poll": {
+        var q = a.question || "", opts = a.options || [], votes = a.votes || [], multiple = !!a.multiple;
+        var counts = {}; votes.forEach(function (v) { (v || []).forEach(function (i) { counts[i] = (counts[i] || 0) + 1; }); });
+        var total = votes.length, h = '<div class="poll-block"><div class="poll-q">📊 ' + escapeHtml(q || "投票") + "</div>";
+        opts.forEach(function (o, i) {
+          var pct = total ? Math.round((counts[i] || 0) / total * 100) : 0;
+          h += '<div class="poll-opt">' + escapeHtml(o) + " — " + (counts[i] || 0) + " 票 (" + pct + "%)</div>";
+        });
+        return h + '<div class="poll-foot">' + total + " 人参与" + (multiple ? " · 多选" : "") + "</div></div>";
+      }
+      case "survey": {
+        var st = a.title || "", fields = a.fields || [], resp = a.responses || 0;
+        var h2 = '<div class="survey-block"><div class="survey-title">📝 ' + escapeHtml(st || "问卷") + "</div>";
+        fields.forEach(function (f) {
+          h2 += '<div class="survey-field">· ' + escapeHtml(typeof f === "string" ? f : (f.label || f.title || "")) + "</div>";
+        });
+        return h2 + '<div class="survey-foot">' + resp + " 份回答</div></div>";
+      }
+      case "table": return renderTable(node);
+      case "table_row": return "<tr>" + renderNodes(ch) + "</tr>";
+      case "table_header": return "<th>" + renderNodes(ch) + "</th>";
+      case "table_cell": return "<td>" + renderNodes(ch) + "</td>";
+      default: return renderNodes(ch);
+    }
+  }
+  function renderTable(node) {
+    var rows = node.content || [];
+    if (!rows.length) return "";
+    var colCount = 0;
+    rows.forEach(function (r) { colCount = Math.max(colCount, (r.content || []).length); });
+    if (!colCount) return "";
+    // 按每列内容长度计算权重（序号列因内容短自动收窄）
+    var weights = [];
+    for (var c = 0; c < colCount; c++) {
+      var sum = 0, cnt = 0;
+      rows.forEach(function (r) {
+        var cell = (r.content || [])[c];
+        if (cell) { sum += collectText(cell).length; cnt++; }
+      });
+      var avg = cnt ? sum / cnt : 6;
+      var first = rows[0].content && rows[0].content[c];
+      var headText = first ? collectText(first).trim() : "";
+      // 序号列识别：表头是"序号/#/No"或整列基本为短数字
+      var isIndex = /^(序号|#|no\.?|编号)$/i.test(headText);
+      var allShortNum = true;
+      rows.forEach(function (r) {
+        var cell = (r.content || [])[c];
+        if (!cell) return;
+        var tx = collectText(cell).trim();
+        if (tx && !/^\d{1,4}$/.test(tx)) allShortNum = false;
+      });
+      weights.push(isIndex || allShortNum ? 6 : Math.max(12, Math.min(60, avg)));
+    }
+    var total = weights.reduce(function (x, y) { return x + y; }, 0) || 1;
+    var colgroup = "<colgroup>" + weights.map(function (w) {
+      return '<col style="width:' + (w / total * 100).toFixed(2) + '%">';
+    }).join("") + "</colgroup>";
+    var thead = "", tbody = "";
+    rows.forEach(function (r, ri) {
+      var isHeader = (r.content || []).some(function (cell) { return cell.type === "table_header"; });
+      var rowHtml = "<tr>" + renderNodes(r.content) + "</tr>";
+      if (ri === 0 && isHeader) thead += rowHtml; else tbody += rowHtml;
+    });
+    return '<div class="table-wrap"><table>' + colgroup +
+      (thead ? "<thead>" + thead + "</thead>" : "") + "<tbody>" + tbody + "</tbody></table></div>";
+  }
+
+  /* ---------- 大纲 ---------- */
+  function buildToc() {
+    var ul = $("#tocList"); ul.innerHTML = "";
+    OUTLINE.forEach(function (o) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = "#" + o.id;
+      a.textContent = o.text || "(无标题)";
+      a.className = "lv" + o.level;
+      a.setAttribute("data-id", o.id);
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        var el = document.getElementById(o.id);
+        if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); history.replaceState(null, "", "#" + o.id); }
+      });
+      li.appendChild(a); ul.appendChild(li);
+    });
+    if (!OUTLINE.length) $("#toc").style.display = "none";
+  }
+  function initTocScroll() {
+    var links = Array.prototype.slice.call(document.querySelectorAll("#tocList a"));
+    if (!links.length) return;
+    var heads = links.map(function (a) { return document.getElementById(a.getAttribute("data-id")); });
+    var ticking = false;
+    function update() {
+      var y = window.scrollY + 90, idx = -1;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i] && heads[i].offsetTop <= y) idx = i; else break;
+      }
+      links.forEach(function (a, i) { a.classList.toggle("active", i === idx); });
+      ticking = false;
+    }
+    window.addEventListener("scroll", function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    update();
+  }
+
+  /* ---------- 渲染文档 ---------- */
+  var CURRENT = { title: "", doc: null, meta: "" };
+  function renderDoc(data) {
+    var title = data.title || "未命名文档";
+    var content = data.content || { type: "doc", content: [] };
+    var updated = data.updatedAt || data.createdAt;
+    CURRENT.title = title; CURRENT.doc = data;
+    document.title = title + " · 静态文档";
+    $("#crumb").textContent = title;
+    OUTLINE.length = 0;
+    var bodyHtml = renderNodes(content.content || []);
+    var metaHtml = '<div class="paper-meta">';
+    if (updated) {
+      var d = new Date(updated);
+      if (!isNaN(d.getTime())) metaHtml += "<span>更新于 " + d.toLocaleString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) + "</span>";
+    }
+    metaHtml += '<span class="sep"></span><span>正文 <b>' + collectText(content).replace(/\s/g, "").length + '</b> 字</span>';
+    if (data.views) metaHtml += '<span class="sep"></span><span>浏览 <b>' + data.views + "</b> 次</span>";
+    metaHtml += "</div>";
+    $("#paper").innerHTML =
+      '<div class="paper-head"><h1 class="paper-title">' + escapeHtml(title) + "</h1>" + metaHtml + "</div>" +
+      '<div class="doc-body" id="docBody">' + bodyHtml + "</div>";
+    buildToc();
+    initTocScroll();
+    bindCopyButtons();
+    initToTop();
+  }
+
+  function bindCopyButtons() {
+    document.querySelectorAll(".copy-code").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var pre = btn.closest(".code-wrap").querySelector("pre code");
+        var text = pre ? pre.textContent : "";
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(function () { toast("代码已复制"); });
+        } else {
+          var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
+          ta.select(); try { document.execCommand("copy"); toast("代码已复制"); } catch (e) {}
+          document.body.removeChild(ta);
+        }
+      });
+    });
+  }
+  function initToTop() {
+    var btn = $("#toTop");
+    function upd() { btn.classList.toggle("show", window.scrollY > 500); }
+    window.addEventListener("scroll", upd, { passive: true }); upd();
+    btn.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+  }
+
+  /* ---------- 导出自包含静态 HTML ---------- */
+  function buildExportToc() {
+    if (!OUTLINE.length) return "";
+    var h = '<nav class="export-toc"><h3>目录</h3><ol>';
+    OUTLINE.forEach(function (o) {
+      h += '<li><a href="#' + o.id + '">' + escapeHtml(o.text || "(无标题)") + "</a></li>";
+    });
+    return h + "</ol></nav>";
+  }
+  function exportHtml() {
+    if (!CURRENT.doc) { toast("文档尚未加载完成"); return; }
+    var css = $("#doc-style").textContent;
+    var bodyHtml = $("#docBody") ? $("#docBody").innerHTML : "";
+    var title = CURRENT.title;
+    var theme = document.documentElement.getAttribute("data-theme") || "light";
+    var meta = '<div class="paper-meta"><span>静态网页版 · 由知识库导出</span></div>';
+    var outHtml = '<!DOCTYPE html>\n<html lang="zh-CN" data-theme="' + theme + '">\n<head>\n' +
+      '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+      '<meta name="color-scheme" content="light dark">\n<title>' + escapeHtml(title) + '</title>\n' +
+      '<style>\n' + css + '\n</style>\n</head>\n<body class="export-mode">\n' +
+      '<article class="paper"><div class="paper-head"><h1 class="paper-title">' + escapeHtml(title) + '</h1>' + meta + '</div>' +
+      buildExportToc() + '<div class="doc-body">' + bodyHtml + '</div></article>\n' +
+      '</body>\n</html>';
+    var blob = new Blob([outHtml], { type: "text/html;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = sanitizeName(title) + ".html";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    toast("已导出静态网页（" + a.download + "）");
+  }
+  function sanitizeName(n) {
+    return (n || "文档").replace(/[\\/:*?"<>|]/g, "_").replace(/\s+/g, " ").trim().slice(0, 80);
+  }
+  $("#exportBtn").addEventListener("click", exportHtml);
+  $("#copyLinkBtn").addEventListener("click", function () {
+    var url = location.href;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(url).then(function () { toast("链接已复制"); });
+    } else {
+      var ta = document.createElement("textarea"); ta.value = url; document.body.appendChild(ta);
+      ta.select(); try { document.execCommand("copy"); toast("链接已复制"); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  });
+
+  /* ---------- 加载数据 ---------- */
+  function load() {
+    var token = getToken();
+    if (!token) {
+      $("#layout").style.display = "none";
+      $("#paper").outerHTML = '<div class="state"><div class="emoji">📄</div><h2>这是一个文档静态网页</h2>' +
+        '<p>请在地址后加上分享令牌，例如 <code>?t=xxxx</code></p></div>';
+      return;
+    }
+    fetch("/api/public/editor/share/" + encodeURIComponent(token), { credentials: "omit" })
+      .then(function (r) {
+        if (r.status === 404) throw new Error("分享链接不存在或已关闭");
+        if (!r.ok) throw new Error("加载失败（HTTP " + r.status + "）");
+        return r.json();
+      })
+      .then(function (json) {
+        var data = json && json.data ? json.data : json;
+        if (!data || !data.content) throw new Error("文档内容为空或格式不正确");
+        renderDoc(data);
+      })
+      .catch(function (e) {
+        $("#layout").style.display = "none";
+        $("#paper").outerHTML = '<div class="state"><div class="emoji">🔒</div><h2>无法打开这个文档</h2>' +
+          '<p>' + escapeHtml(e.message || "未知错误") + '</p><p class="hint">请确认链接完整、分享仍在开启状态。</p></div>';
+      });
+  }
+  load();
+})();
+</script>
+</body>
+</html>
