@@ -154,6 +154,33 @@ const tables = tableNodes({
   cellAttributes: {},
 });
 
+/* 覆盖 basicSchema 的 link：所有链接默认新开窗口，避免跳走当前页/分享页 */
+const linkTargetMark = {
+  link: {
+    attrs: { href: {}, title: { default: null }, target: { default: '_blank' }, rel: { default: 'noopener noreferrer' } },
+    inclusive: false,
+    parseDOM: [{
+      tag: 'a[href]',
+      getAttrs: function (dom) {
+        return {
+          href: dom.getAttribute('href'),
+          title: dom.getAttribute('title'),
+          target: dom.getAttribute('target') || '_blank',
+          rel: dom.getAttribute('rel') || 'noopener noreferrer'
+        };
+      }
+    }],
+    toDOM: function (mark) {
+      return ['a', {
+        href: mark.attrs.href,
+        title: mark.attrs.title || undefined,
+        target: mark.attrs.target || '_blank',
+        rel: mark.attrs.rel || 'noopener noreferrer'
+      }, 0];
+    }
+  }
+};
+
 /* ---------- marks 扩展：删除线 / 下划线 / 高亮 / 文字色 / 背景色 / 上下标 ---------- */
 const extraMarks = {
   strikethrough: {
@@ -322,7 +349,7 @@ nodes = addListNodes(nodes, "paragraph block*", "block");
 
 export const schema = new Schema({
   nodes,
-  marks: basicSchema.spec.marks.append(extraMarks),
+  marks: basicSchema.spec.marks.append(extraMarks).update('link', linkTargetMark.link),
 });
 
 /* ---------- 空文档 ---------- */
