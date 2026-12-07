@@ -95,7 +95,7 @@ export const qqLibraryPlaylistTracks = (id: string, signal?: AbortSignal) =>
 /** 反向同步结果（增量，只加不删）。 */
 export interface QqSyncResult {
   source: 'qq'
-  scope: 'liked' | 'playlists'
+  scope: 'playlists'
   mode: 'increment'
   total: number
   added: number
@@ -103,9 +103,6 @@ export interface QqSyncResult {
   failed: number
   details: Array<{ title: string; action: 'added' | 'skipped' | 'failed'; reason: string }>
 }
-
-export const qqSyncLiked = (signal?: AbortSignal) =>
-  request<QqSyncResult>('/api/v1/music/qq/library/sync/liked', { method: 'POST', auth: true, signal })
 
 export const qqSyncPlaylists = (signal?: AbortSignal) =>
   request<QqSyncResult>('/api/v1/music/qq/library/sync/playlists', { method: 'POST', auth: true, signal })
