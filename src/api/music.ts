@@ -26,6 +26,7 @@ import type {
   UpdatePlaylistRequest,
   MusicSearchType,
   QishuiAccountView,
+  QqAccountView,
   ArtistDetailView,
   ArtistWorksView,
 } from '../types'
@@ -45,6 +46,26 @@ export const refreshQishuiAccount = (signal?: AbortSignal) =>
 
 export const deleteQishuiAccount = (signal?: AbortSignal) =>
   request<void>('/api/v1/music/qishui/account', { method: 'DELETE', auth: true, signal })
+
+/* QQ 音乐账号绑定 + 每日推荐 */
+export const getQqAccount = (signal?: AbortSignal) =>
+  request<QqAccountView>('/api/v1/music/qq/account', { auth: true, signal })
+
+export const createQqQr = (signal?: AbortSignal) =>
+  request<QqAccountView>('/api/v1/music/qq/auth/qr', { method: 'POST', auth: true, signal })
+
+export const pollQqQr = (sessionId: string, signal?: AbortSignal) =>
+  request<QqAccountView>(`/api/v1/music/qq/auth/qr/${encodeURIComponent(sessionId)}`, { auth: true, signal })
+
+export const refreshQqAccount = (signal?: AbortSignal) =>
+  request<QqAccountView>('/api/v1/music/qq/account/refresh', { method: 'POST', auth: true, signal })
+
+export const deleteQqAccount = (signal?: AbortSignal) =>
+  request<void>('/api/v1/music/qq/account', { method: 'DELETE', auth: true, signal })
+
+export const qqDiscovery = (signal?: AbortSignal) =>
+  musicRead<{ source: MusicSourceId; list: import('../types').SongSearchItem[] }>(
+    '/api/v1/music/qq/discovery', { auth: true, signal }, 60_000)
 
 export const musicSearch = (
   source: MusicSourceId,

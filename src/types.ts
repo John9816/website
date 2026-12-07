@@ -486,6 +486,19 @@ export interface QishuiAccountView {
   pollIntervalSeconds?: number | null
 }
 
+export interface QqAccountView {
+  bound: boolean
+  status: 'unbound' | 'bound' | 'new' | 'scanned' | 'confirmed' | 'refused' | 'expired' | 'failed'
+  sessionId?: string | null
+  qrcode?: string | null
+  qrcodeUrl?: string | null
+  expiresAt?: string | null
+  sessionExpiresAt?: string | null
+  nickname?: string | null
+  avatarUrl?: string | null
+  pollIntervalSeconds?: number | null
+}
+
 export interface SongSearchItem {
   id: string
   source: MusicSourceId

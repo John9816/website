@@ -93,6 +93,34 @@
   transform: translateY(-1px);
 }
 
+/* 每日推荐来源切换：汽水 / QQ 音乐 */
+.music-v4 .aurora-home .daily-source-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+  border-radius: 999px;
+  background: var(--panel, rgba(255, 255, 255, 0.06));
+}
+.music-v4 .aurora-home .daily-source-switch button {
+  border: 0;
+  background: transparent;
+  color: var(--text-dim, rgba(255, 255, 255, 0.6));
+  font-size: 12.5px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 160ms ease, color 160ms ease;
+}
+.music-v4 .aurora-home .daily-source-switch button:hover { color: var(--text, #f2f3f6); }
+.music-v4 .aurora-home .daily-source-switch button.is-active {
+  background: var(--accent, #26c265);
+  color: #fff;
+  font-weight: 600;
+}
+
 /* ---------- 今日焦点：封面拼贴 + 极光环境光 ---------- */
 .music-v4 .aurora-home .daily-hero.ab-hero {
   position: relative;
