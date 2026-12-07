@@ -10,7 +10,7 @@ import {
   Trophy,
 } from 'lucide-react'
 export const MUSIC_VIEWS = [
-  { value: 'discover', label: '发现音乐', icon: Compass, group: '探索' },
+  { value: 'discover', label: '每日推荐', icon: Compass, group: '探索' },
   { value: 'roaming', label: '音乐漫游', icon: Radio, group: '探索' },
   { value: 'search', label: '搜索', icon: Search, group: '探索' },
   { value: 'toplist', label: '榜单', icon: Trophy, group: '探索' },
