@@ -752,7 +752,7 @@ export default function MusicExplorer() {
 
   const stageTitle = useMemo(() => {
     switch (view) {
-      case 'discover': return '发现音乐'
+      case 'discover': return '每日推荐'
       case 'roaming': return '音乐漫游'
       case 'search':
         return lastKeyword ? `“${lastKeyword}”` : '搜索歌曲'
