@@ -52,7 +52,10 @@ import {
   qqLibraryLiked,
   qqLibraryPlaylists,
   qqLibraryPlaylistTracks,
+  qqSyncLiked,
+  qqSyncPlaylists,
   type QqLibraryPlaylistView,
+  type QqSyncResult,
 } from '../api/music'
 
 const PLAYLIST_SOURCE_OPTIONS: Array<{ label: string; value: MusicSourceId }> = [
@@ -326,6 +329,9 @@ export default function MusicExplorer() {
   const [qqActivePlaylist, setQqActivePlaylist] = useState<QqLibraryPlaylistView | null>(null)
   const [qqPlaylistTracks, setQqPlaylistTracks] = useState<SongSearchItem[]>([])
   const [qqPlaylistTracksLoading, setQqPlaylistTracksLoading] = useState(false)
+  const [qqSyncing, setQqSyncing] = useState<'liked' | 'playlists' | null>(null)
+  const [qqSyncResult, setQqSyncResult] = useState<QqSyncResult | null>(null)
+  const [syncDialogVisible, setSyncDialogVisible] = useState(false)
 
   const playlistRequestIdRef = useRef(0)
   const toplistRequestIdRef = useRef(0)
@@ -647,6 +653,27 @@ export default function MusicExplorer() {
       if (requestId === qqPlaylistTracksRequestIdRef.current) setQqPlaylistTracksLoading(false)
     }
   }, [message])
+
+  const runQqSync = useCallback(async (scope: 'liked' | 'playlists') => {
+    if (qqSyncing) return
+    setQqSyncing(scope)
+    setQqSyncResult(null)
+    try {
+      const result = scope === 'liked' ? await qqSyncLiked() : await qqSyncPlaylists()
+      setQqSyncResult(result)
+      setSyncDialogVisible(true)
+      // Refresh whichever QQ view is active so new items show up immediately.
+      if (scope === 'liked' && view === 'favorites') void loadQqLiked()
+      if (scope === 'playlists' && view === 'my-playlists') {
+        setQqActivePlaylist(null)
+        void loadQqPlaylists()
+      }
+    } catch (error) {
+      message.error((error as Error).message)
+    } finally {
+      setQqSyncing(null)
+    }
+  }, [qqSyncing, view, loadQqLiked, loadQqPlaylists, message])
 
   const handleImportPlaylist = useCallback(async () => {
     if (!importUrl.trim()) {
@@ -1359,7 +1386,19 @@ export default function MusicExplorer() {
                         { label: 'QQ 音乐', value: 'qq' },
                       ]}
                     />
-                    {libraryTab === 'qq' && <QqAccountControl />}
+                    {libraryTab === 'qq' && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <QqAccountControl />
+                        <Button
+                          icon={<Upload size={14} />}
+                          loading={qqSyncing === 'liked'}
+                          onClick={() => void runQqSync('liked')}
+                          title="把本站「我喜欢的音乐」增量同步到 QQ 音乐（只加不删）"
+                        >
+                          同步到 QQ
+                        </Button>
+                      </div>
+                    )}
                   </div>
                   {libraryTab === 'local' ? (
                     <>
@@ -1444,7 +1483,17 @@ export default function MusicExplorer() {
                       ]}
                     />
                     {libraryTab === 'qq' ? (
-                      <QqAccountControl />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <QqAccountControl />
+                        <Button
+                          icon={<Upload size={14} />}
+                          loading={qqSyncing === 'playlists'}
+                          onClick={() => void runQqSync('playlists')}
+                          title="把本站歌单增量同步到 QQ 音乐（只加不删）"
+                        >
+                          同步到 QQ
+                        </Button>
+                      </div>
                     ) : (
                       <Button
                         type="primary"
@@ -1617,6 +1666,42 @@ export default function MusicExplorer() {
         onChange={(e) => setImportUrl(e.target.value)}
         onPressEnter={handleImportPlaylist}
       />
+    </Modal>
+
+    <Modal
+      title="同步到 QQ 音乐 · 结果"
+      open={syncDialogVisible}
+      onCancel={() => setSyncDialogVisible(false)}
+      footer={<Button type="primary" onClick={() => setSyncDialogVisible(false)}>知道了</Button>}
+      width={560}
+    >
+      {qqSyncResult && (
+        <>
+          <p style={{ marginBottom: 12 }}>
+            增量同步完成（只加不删，不会移除 QQ 音乐里已有的内容）。
+          </p>
+          <div style={{ display: 'flex', gap: 24, marginBottom: 16, flexWrap: 'wrap' }}>
+            <span>总计 <b>{qqSyncResult.total}</b></span>
+            <span style={{ color: '#52c41a' }}>新增 <b>{qqSyncResult.added}</b></span>
+            <span style={{ color: '#888' }}>跳过 <b>{qqSyncResult.skipped}</b></span>
+            <span style={{ color: '#ff4d4f' }}>失败 <b>{qqSyncResult.failed}</b></span>
+          </div>
+          <div style={{ maxHeight: 320, overflow: 'auto' }}>
+            {qqSyncResult.details.map((d, i) => (
+              <div key={i} style={{ padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: 13 }}>
+                <span style={{
+                  display: 'inline-block', minWidth: 42, marginRight: 8, fontWeight: 600,
+                  color: d.action === 'added' ? '#52c41a' : d.action === 'failed' ? '#ff4d4f' : '#888',
+                }}>
+                  {d.action === 'added' ? '新增' : d.action === 'failed' ? '失败' : '跳过'}
+                </span>
+                <span>{d.title}</span>
+                {d.reason && <span style={{ color: '#999', marginLeft: 8 }}>— {d.reason}</span>}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </Modal>
     </Fragment>
   )
