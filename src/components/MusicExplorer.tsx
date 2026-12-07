@@ -47,6 +47,13 @@ import MusicCover from './MusicCover'
 import MusicShareAction from './MusicShareAction'
 import MusicSongTable from './MusicSongTable'
 import ListenRankingPanel from '../features/music/ListenRankingPanel'
+import QqAccountControl from '../features/music/QqAccountControl'
+import {
+  qqLibraryLiked,
+  qqLibraryPlaylists,
+  qqLibraryPlaylistTracks,
+  type QqLibraryPlaylistView,
+} from '../api/music'
 
 const PLAYLIST_SOURCE_OPTIONS: Array<{ label: string; value: MusicSourceId }> = [
   { label: '网易云', value: 'netease' },
@@ -311,12 +318,24 @@ export default function MusicExplorer() {
   const [importUrl, setImportUrl] = useState('')
   const [importing, setImporting] = useState(false)
 
+  const [libraryTab, setLibraryTab] = useState<'local' | 'qq'>('local')
+  const [qqLikedSongs, setQqLikedSongs] = useState<SongSearchItem[]>([])
+  const [qqLikedLoading, setQqLikedLoading] = useState(false)
+  const [qqPlaylists, setQqPlaylists] = useState<QqLibraryPlaylistView[]>([])
+  const [qqPlaylistsLoading, setQqPlaylistsLoading] = useState(false)
+  const [qqActivePlaylist, setQqActivePlaylist] = useState<QqLibraryPlaylistView | null>(null)
+  const [qqPlaylistTracks, setQqPlaylistTracks] = useState<SongSearchItem[]>([])
+  const [qqPlaylistTracksLoading, setQqPlaylistTracksLoading] = useState(false)
+
   const playlistRequestIdRef = useRef(0)
   const toplistRequestIdRef = useRef(0)
   const newSongsRequestIdRef = useRef(0)
   const historyRequestIdRef = useRef(0)
   const favoriteRequestIdRef = useRef(0)
   const myPlaylistsRequestIdRef = useRef(0)
+  const qqLikedRequestIdRef = useRef(0)
+  const qqPlaylistsRequestIdRef = useRef(0)
+  const qqPlaylistTracksRequestIdRef = useRef(0)
   const urlSearchRef = useRef('')
 
   useEffect(() => () => { searchRequestIdRef.current++; searchAbortRef.current?.abort(); urlSearchRef.current = '' }, [auth.token])
@@ -580,6 +599,55 @@ export default function MusicExplorer() {
     }
   }, [auth.token, myPlaylistsPage, myPlaylistsPageSize, message])
 
+  const loadQqLiked = useCallback(async () => {
+    if (!auth.token) return
+    const requestId = ++qqLikedRequestIdRef.current
+    setQqLikedLoading(true)
+    try {
+      const data = await qqLibraryLiked()
+      if (requestId !== qqLikedRequestIdRef.current) return
+      setQqLikedSongs(data.list)
+    } catch (error) {
+      if (requestId !== qqLikedRequestIdRef.current) return
+      message.error((error as Error).message)
+    } finally {
+      if (requestId === qqLikedRequestIdRef.current) setQqLikedLoading(false)
+    }
+  }, [auth.token, message])
+
+  const loadQqPlaylists = useCallback(async () => {
+    if (!auth.token) return
+    const requestId = ++qqPlaylistsRequestIdRef.current
+    setQqPlaylistsLoading(true)
+    try {
+      const data = await qqLibraryPlaylists()
+      if (requestId !== qqPlaylistsRequestIdRef.current) return
+      setQqPlaylists(data.list)
+    } catch (error) {
+      if (requestId !== qqPlaylistsRequestIdRef.current) return
+      message.error((error as Error).message)
+    } finally {
+      if (requestId === qqPlaylistsRequestIdRef.current) setQqPlaylistsLoading(false)
+    }
+  }, [auth.token, message])
+
+  const loadQqPlaylistTracks = useCallback(async (playlist: QqLibraryPlaylistView) => {
+    const requestId = ++qqPlaylistTracksRequestIdRef.current
+    setQqActivePlaylist(playlist)
+    setQqPlaylistTracksLoading(true)
+    setQqPlaylistTracks([])
+    try {
+      const data = await qqLibraryPlaylistTracks(playlist.id)
+      if (requestId !== qqPlaylistTracksRequestIdRef.current) return
+      setQqPlaylistTracks(data.list)
+    } catch (error) {
+      if (requestId !== qqPlaylistTracksRequestIdRef.current) return
+      message.error((error as Error).message)
+    } finally {
+      if (requestId === qqPlaylistTracksRequestIdRef.current) setQqPlaylistTracksLoading(false)
+    }
+  }, [message])
+
   const handleImportPlaylist = useCallback(async () => {
     if (!importUrl.trim()) {
       message.warning('请输入分享链接')
@@ -625,6 +693,19 @@ export default function MusicExplorer() {
   }, [auth.token, loadFavorites, view])
 
   useEffect(() => {
+    if (view === 'favorites' && auth.token && libraryTab === 'qq') void loadQqLiked()
+  }, [auth.token, libraryTab, loadQqLiked, view])
+
+  useEffect(() => {
+    if (view === 'my-playlists' && auth.token && libraryTab === 'qq' && !qqActivePlaylist) void loadQqPlaylists()
+  }, [auth.token, libraryTab, loadQqPlaylists, qqActivePlaylist, view])
+
+  useEffect(() => {
+    setQqActivePlaylist(null)
+    setQqPlaylistTracks([])
+  }, [view, libraryTab])
+
+  useEffect(() => {
     setHistoryItems([])
     setHistoryTotal(0)
     setFavoriteItems([])
@@ -635,6 +716,9 @@ export default function MusicExplorer() {
       historyRequestIdRef.current++
       favoriteRequestIdRef.current++
       myPlaylistsRequestIdRef.current++
+      qqLikedRequestIdRef.current++
+      qqPlaylistsRequestIdRef.current++
+      qqPlaylistTracksRequestIdRef.current++
       toplistRequestIdRef.current++
       playlistRequestIdRef.current++
       newSongsRequestIdRef.current++
@@ -1266,35 +1350,79 @@ export default function MusicExplorer() {
                 <MusicAuthPrompt returnPath={returnPath} viewLabel="我喜欢的音乐" />
               ) : (
                 <>
-                  <div className="music-library-toolbar">
-                    <Button
-                      type="primary"
-                      icon={<Play size={14} />}
-                      disabled={!favoriteSongs.length}
-                      onClick={() => {
-                        if (!favoriteSongs.length) return
-                        void playPlaylist(favoriteSongs)
-                      }}
-                    >
-                      播放全部
-                    </Button>
+                  <div className="music-library-toolbar" style={{ justifyContent: 'space-between' }}>
+                    <Segmented
+                      value={libraryTab}
+                      onChange={(value) => setLibraryTab(value as 'local' | 'qq')}
+                      options={[
+                        { label: '本站', value: 'local' },
+                        { label: 'QQ 音乐', value: 'qq' },
+                      ]}
+                    />
+                    {libraryTab === 'qq' && <QqAccountControl />}
                   </div>
-                  <MusicSongTable
-                    songs={favoriteSongs}
-                    loading={favoriteLoading}
-                    emptyText="你还没有收藏歌曲，登录后可在搜索和歌单里点亮爱心"
-                    page={favoritePage}
-                    pageSize={favoritePageSize}
-                    total={favoriteTotal}
-                    onPageChange={(nextPage, nextPageSize) => {
-                      setFavoritePageSize(nextPageSize)
-                      setFavoritePage(nextPageSize !== favoritePageSize ? 1 : nextPage)
-                    }}
-                    renderActions={renderSongActions}
-                    actionColumnWidth={176}
-                    onSearchArtist={(artist, source) => searchByMeta(artist, source, 'artist')}
-                    onSearchAlbum={(album, source) => searchByMeta(album, source, 'album')}
-                  />
+                  {libraryTab === 'local' ? (
+                    <>
+                      <div className="music-library-toolbar">
+                        <Button
+                          type="primary"
+                          icon={<Play size={14} />}
+                          disabled={!favoriteSongs.length}
+                          onClick={() => {
+                            if (!favoriteSongs.length) return
+                            void playPlaylist(favoriteSongs)
+                          }}
+                        >
+                          播放全部
+                        </Button>
+                      </div>
+                      <MusicSongTable
+                        songs={favoriteSongs}
+                        loading={favoriteLoading}
+                        emptyText="你还没有收藏歌曲，登录后可在搜索和歌单里点亮爱心"
+                        page={favoritePage}
+                        pageSize={favoritePageSize}
+                        total={favoriteTotal}
+                        onPageChange={(nextPage, nextPageSize) => {
+                          setFavoritePageSize(nextPageSize)
+                          setFavoritePage(nextPageSize !== favoritePageSize ? 1 : nextPage)
+                        }}
+                        renderActions={renderSongActions}
+                        actionColumnWidth={176}
+                        onSearchArtist={(artist, source) => searchByMeta(artist, source, 'artist')}
+                        onSearchAlbum={(album, source) => searchByMeta(album, source, 'album')}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <div className="music-library-toolbar">
+                        <Button
+                          type="primary"
+                          icon={<Play size={14} />}
+                          disabled={!qqLikedSongs.length}
+                          onClick={() => {
+                            if (!qqLikedSongs.length) return
+                            void playPlaylist(qqLikedSongs)
+                          }}
+                        >
+                          播放全部
+                        </Button>
+                      </div>
+                      <MusicSongTable
+                        songs={qqLikedSongs}
+                        loading={qqLikedLoading}
+                        emptyText="QQ 音乐的「我喜欢」为空，或尚未绑定 QQ 音乐账号"
+                        page={1}
+                        pageSize={Math.max(qqLikedSongs.length, 1)}
+                        total={qqLikedSongs.length}
+                        onPageChange={() => {}}
+                        renderActions={renderSongActions}
+                        actionColumnWidth={176}
+                        onSearchArtist={(artist, source) => searchByMeta(artist, source, 'artist')}
+                        onSearchAlbum={(album, source) => searchByMeta(album, source, 'album')}
+                      />
+                    </>
+                  )}
                 </>
               )}
             </>
@@ -1306,82 +1434,163 @@ export default function MusicExplorer() {
                 <MusicAuthPrompt returnPath={returnPath} viewLabel="我的歌单" />
               ) : (
                 <>
-                  <div className="music-library-toolbar">
-                    <Button
-                      type="primary"
-                      icon={<Upload size={14} />}
-                      onClick={() => {
-                        setImportUrl('')
-                        setImportDialogVisible(true)
-                      }}
-                    >
-                      导入歌单
-                    </Button>
+                  <div className="music-library-toolbar" style={{ justifyContent: 'space-between' }}>
+                    <Segmented
+                      value={libraryTab}
+                      onChange={(value) => setLibraryTab(value as 'local' | 'qq')}
+                      options={[
+                        { label: '本站', value: 'local' },
+                        { label: 'QQ 音乐', value: 'qq' },
+                      ]}
+                    />
+                    {libraryTab === 'qq' ? (
+                      <QqAccountControl />
+                    ) : (
+                      <Button
+                        type="primary"
+                        icon={<Upload size={14} />}
+                        onClick={() => {
+                          setImportUrl('')
+                          setImportDialogVisible(true)
+                        }}
+                      >
+                        导入歌单
+                      </Button>
+                    )}
                   </div>
-                  {myPlaylists.length > 0 ? (
+                  {libraryTab === 'local' ? (
                     <>
-                      <div className="music-collection-grid">
-                        {myPlaylists.map((item) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            className="music-collection-card"
-                            onClick={() => {
-                              navigate(
-                                `/music/my-playlist/${item.id}`,
-                                {
-                                  state: { coverUrl: item.coverUrl },
-                                },
-                              )
-                            }}
-                          >
-                            <MusicCover src={item.coverUrl ?? undefined} size={128} rounded={24} />
-                            <div className="music-collection-card__body">
-                              <div className="music-collection-card__title">{item.name}</div>
-                              <div className="music-collection-card__meta">
-                                {item.creatorName || sourceLabel(item.source)}
-                              </div>
-                              <div className="music-collection-card__meta">
-                                {item.trackCount ? `${item.trackCount} 首` : ''}
-                                {typeof item.playCount === 'number'
-                                  ? ` · ${formatPlayCount(item.playCount)}`
-                                  : ''}
-                              </div>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                      <div className="music-pagination music-pagination--bottom">
-                        <Pagination
-                          current={myPlaylistsPage}
-                          pageSize={myPlaylistsPageSize}
-                          total={pageTotal(
-                            myPlaylistsPage,
-                            myPlaylistsPageSize,
-                            myPlaylists.length,
-                            myPlaylistsTotal,
-                          )}
-                          onChange={(nextPage, nextPageSize) => {
-                            setMyPlaylistsPageSize(nextPageSize)
-                            setMyPlaylistsPage(nextPageSize !== myPlaylistsPageSize ? 1 : nextPage)
+                      {myPlaylists.length > 0 ? (
+                        <>
+                          <div className="music-collection-grid">
+                            {myPlaylists.map((item) => (
+                              <button
+                                key={item.id}
+                                type="button"
+                                className="music-collection-card"
+                                onClick={() => {
+                                  navigate(
+                                    `/music/my-playlist/${item.id}`,
+                                    {
+                                      state: { coverUrl: item.coverUrl },
+                                    },
+                                  )
+                                }}
+                              >
+                                <MusicCover src={item.coverUrl ?? undefined} size={128} rounded={24} />
+                                <div className="music-collection-card__body">
+                                  <div className="music-collection-card__title">{item.name}</div>
+                                  <div className="music-collection-card__meta">
+                                    {item.creatorName || sourceLabel(item.source)}
+                                  </div>
+                                  <div className="music-collection-card__meta">
+                                    {item.trackCount ? `${item.trackCount} 首` : ''}
+                                    {typeof item.playCount === 'number'
+                                      ? ` · ${formatPlayCount(item.playCount)}`
+                                      : ''}
+                                  </div>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                          <div className="music-pagination music-pagination--bottom">
+                            <Pagination
+                              current={myPlaylistsPage}
+                              pageSize={myPlaylistsPageSize}
+                              total={pageTotal(
+                                myPlaylistsPage,
+                                myPlaylistsPageSize,
+                                myPlaylists.length,
+                                myPlaylistsTotal,
+                              )}
+                              onChange={(nextPage, nextPageSize) => {
+                                setMyPlaylistsPageSize(nextPageSize)
+                                setMyPlaylistsPage(nextPageSize !== myPlaylistsPageSize ? 1 : nextPage)
+                              }}
+                              responsive
+                              showLessItems
+                              showSizeChanger={{
+                                popupClassName: 'music-pagination-size-dropdown',
+                              }}
+                              showQuickJumper={false}
+                              pageSizeOptions={PAGE_SIZE_OPTIONS}
+                              showTotal={(totalItems, range) =>
+                                `${range[0]}-${range[1]} / ${totalItems}`
+                              }
+                            />
+                          </div>
+                        </>
+                      ) : (
+                        <div className="music-empty-state">
+                          {myPlaylistsLoading ? '正在加载我的歌单...' : '暂无歌单，点击上方按钮导入'}
+                        </div>
+                      )}
+                    </>
+                  ) : qqActivePlaylist ? (
+                    <>
+                      <div className="music-library-toolbar">
+                        <Button icon={<Play size={14} />} onClick={() => {
+                          setQqActivePlaylist(null)
+                          setQqPlaylistTracks([])
+                        }}>
+                          返回歌单列表
+                        </Button>
+                        <Button
+                          type="primary"
+                          icon={<Play size={14} />}
+                          disabled={!qqPlaylistTracks.length}
+                          onClick={() => {
+                            if (!qqPlaylistTracks.length) return
+                            void playPlaylist(qqPlaylistTracks)
                           }}
-                          responsive
-                          showLessItems
-                          showSizeChanger={{
-                            popupClassName: 'music-pagination-size-dropdown',
-                          }}
-                          showQuickJumper={false}
-                          pageSizeOptions={PAGE_SIZE_OPTIONS}
-                          showTotal={(totalItems, range) =>
-                            `${range[0]}-${range[1]} / ${totalItems}`
-                          }
-                        />
+                        >
+                          播放全部
+                        </Button>
                       </div>
+                      <MusicSongTable
+                        songs={qqPlaylistTracks}
+                        loading={qqPlaylistTracksLoading}
+                        emptyText="这个 QQ 歌单暂时没有可读取的歌曲"
+                        page={1}
+                        pageSize={Math.max(qqPlaylistTracks.length, 1)}
+                        total={qqPlaylistTracks.length}
+                        onPageChange={() => {}}
+                        renderActions={renderSongActions}
+                        actionColumnWidth={176}
+                        onSearchArtist={(artist, source) => searchByMeta(artist, source, 'artist')}
+                        onSearchAlbum={(album, source) => searchByMeta(album, source, 'album')}
+                      />
                     </>
                   ) : (
-                    <div className="music-empty-state">
-                      {myPlaylistsLoading ? '正在加载我的歌单...' : '暂无歌单，点击上方按钮导入'}
-                    </div>
+                    <>
+                      {qqPlaylists.length > 0 ? (
+                        <div className="music-collection-grid">
+                          {qqPlaylists.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              className="music-collection-card"
+                              onClick={() => void loadQqPlaylistTracks(item)}
+                            >
+                              <MusicCover src={item.coverUrl ?? undefined} size={128} rounded={24} />
+                              <div className="music-collection-card__body">
+                                <div className="music-collection-card__title">{item.title}</div>
+                                <div className="music-collection-card__meta">
+                                  {item.kind === 'liked' ? '我喜欢' : item.kind === 'created' ? '自建歌单' : '收藏歌单'}
+                                </div>
+                                <div className="music-collection-card__meta">
+                                  {item.trackCount ? `${item.trackCount} 首` : ''}
+                                </div>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="music-empty-state">
+                          {qqPlaylistsLoading ? '正在加载 QQ 音乐歌单...' : '暂无 QQ 音乐歌单，或尚未绑定 QQ 音乐账号'}
+                        </div>
+                      )}
+                    </>
                   )}
                 </>
               )}
