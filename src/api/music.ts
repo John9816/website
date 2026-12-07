@@ -92,6 +92,24 @@ export const qqLibraryPlaylistTracks = (id: string, signal?: AbortSignal) =>
   request<{ source: 'qq'; list: import('../types').SongSearchItem[] }>(
     '/api/v1/music/qq/library/playlist/tracks', { auth: true, signal, query: { id } })
 
+/** 反向同步结果（增量，只加不删）。 */
+export interface QqSyncResult {
+  source: 'qq'
+  scope: 'liked' | 'playlists'
+  mode: 'increment'
+  total: number
+  added: number
+  skipped: number
+  failed: number
+  details: Array<{ title: string; action: 'added' | 'skipped' | 'failed'; reason: string }>
+}
+
+export const qqSyncLiked = (signal?: AbortSignal) =>
+  request<QqSyncResult>('/api/v1/music/qq/library/sync/liked', { method: 'POST', auth: true, signal })
+
+export const qqSyncPlaylists = (signal?: AbortSignal) =>
+  request<QqSyncResult>('/api/v1/music/qq/library/sync/playlists', { method: 'POST', auth: true, signal })
+
 export const musicSearch = (
   source: MusicSourceId,
   keyword: string,
