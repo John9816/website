@@ -52,7 +52,6 @@ import {
   qqLibraryLiked,
   qqLibraryPlaylists,
   qqLibraryPlaylistTracks,
-  qqSyncLiked,
   qqSyncPlaylists,
   type QqLibraryPlaylistView,
   type QqSyncResult,
@@ -329,7 +328,7 @@ export default function MusicExplorer() {
   const [qqActivePlaylist, setQqActivePlaylist] = useState<QqLibraryPlaylistView | null>(null)
   const [qqPlaylistTracks, setQqPlaylistTracks] = useState<SongSearchItem[]>([])
   const [qqPlaylistTracksLoading, setQqPlaylistTracksLoading] = useState(false)
-  const [qqSyncing, setQqSyncing] = useState<'liked' | 'playlists' | null>(null)
+  const [qqSyncing, setQqSyncing] = useState<boolean>(false)
   const [qqSyncResult, setQqSyncResult] = useState<QqSyncResult | null>(null)
   const [syncDialogVisible, setSyncDialogVisible] = useState(false)
 
@@ -654,26 +653,25 @@ export default function MusicExplorer() {
     }
   }, [message])
 
-  const runQqSync = useCallback(async (scope: 'liked' | 'playlists') => {
+  const runQqSync = useCallback(async () => {
     if (qqSyncing) return
-    setQqSyncing(scope)
+    setQqSyncing(true)
     setQqSyncResult(null)
     try {
-      const result = scope === 'liked' ? await qqSyncLiked() : await qqSyncPlaylists()
+      const result = await qqSyncPlaylists()
       setQqSyncResult(result)
       setSyncDialogVisible(true)
-      // Refresh whichever QQ view is active so new items show up immediately.
-      if (scope === 'liked' && view === 'favorites') void loadQqLiked()
-      if (scope === 'playlists' && view === 'my-playlists') {
+      // Refresh the QQ view so newly added playlists show up immediately.
+      if (view === 'my-playlists') {
         setQqActivePlaylist(null)
         void loadQqPlaylists()
       }
     } catch (error) {
       message.error((error as Error).message)
     } finally {
-      setQqSyncing(null)
+      setQqSyncing(false)
     }
-  }, [qqSyncing, view, loadQqLiked, loadQqPlaylists, message])
+  }, [qqSyncing, view, loadQqPlaylists, message])
 
   const handleImportPlaylist = useCallback(async () => {
     if (!importUrl.trim()) {
@@ -1386,19 +1384,7 @@ export default function MusicExplorer() {
                         { label: 'QQ 音乐', value: 'qq' },
                       ]}
                     />
-                    {libraryTab === 'qq' && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <QqAccountControl />
-                        <Button
-                          icon={<Upload size={14} />}
-                          loading={qqSyncing === 'liked'}
-                          onClick={() => void runQqSync('liked')}
-                          title="把本站「我喜欢的音乐」增量同步到 QQ 音乐（只加不删）"
-                        >
-                          同步到 QQ
-                        </Button>
-                      </div>
-                    )}
+                    {libraryTab === 'qq' && <QqAccountControl />}
                   </div>
                   {libraryTab === 'local' ? (
                     <>
@@ -1487,8 +1473,8 @@ export default function MusicExplorer() {
                         <QqAccountControl />
                         <Button
                           icon={<Upload size={14} />}
-                          loading={qqSyncing === 'playlists'}
-                          onClick={() => void runQqSync('playlists')}
+                          loading={qqSyncing}
+                          onClick={() => void runQqSync()}
                           title="把本站歌单增量同步到 QQ 音乐（只加不删）"
                         >
                           同步到 QQ
