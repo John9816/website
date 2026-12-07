@@ -67,6 +67,31 @@ export const qqDiscovery = (signal?: AbortSignal) =>
   musicRead<{ source: MusicSourceId; list: import('../types').SongSearchItem[] }>(
     '/api/v1/music/qq/discovery', { auth: true, signal }, 60_000)
 
+/** QQ 音乐曲库（已绑定账号）：我喜欢的音乐、我的歌单、歌单曲目。 */
+export interface QqLibraryPlaylistView {
+  id: string
+  title: string
+  source: 'qq'
+  kind: 'liked' | 'created' | 'collected'
+  dirId: number
+  coverUrl?: string | null
+  trackCount: number
+  playCount?: number
+  description?: string | null
+}
+
+export const qqLibraryLiked = (signal?: AbortSignal) =>
+  request<{ source: 'qq'; list: import('../types').SongSearchItem[] }>(
+    '/api/v1/music/qq/library/liked', { auth: true, signal })
+
+export const qqLibraryPlaylists = (signal?: AbortSignal) =>
+  request<{ source: 'qq'; list: QqLibraryPlaylistView[] }>(
+    '/api/v1/music/qq/library/playlists', { auth: true, signal })
+
+export const qqLibraryPlaylistTracks = (id: string, signal?: AbortSignal) =>
+  request<{ source: 'qq'; list: import('../types').SongSearchItem[] }>(
+    '/api/v1/music/qq/library/playlist/tracks', { auth: true, signal, query: { id } })
+
 export const musicSearch = (
   source: MusicSourceId,
   keyword: string,
