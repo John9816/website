@@ -63,7 +63,7 @@ export default function MusicWorkspace({ children }: { children: ReactNode }) {
     <nav className="music-studio-nav" aria-label="音乐功能导航">
       {['探索', '我的音乐'].map((group) => (
         <div className="music-studio-nav__group" key={group}>
-          <small>{group === '探索' ? '发现音乐' : '音乐资料库'}</small>
+          <small>{group === '探索' ? '探索' : '音乐资料库'}</small>
           {MUSIC_VIEWS.filter((item) => item.group === group && item.value !== 'search').map(({ value, label, icon: Icon }) => (
             <button
               key={value}
