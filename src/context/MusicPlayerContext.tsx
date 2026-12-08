@@ -177,6 +177,8 @@ type MusicPlayerContextValue = ReturnType<typeof usePlayerLyrics> & ReturnType<t
   ) => Promise<void>
   playFromQueue: (index: number, quality?: MusicQuality) => Promise<void>
   addToQueue: (row: SongSearchItem, position?: QueueInsertPosition) => void
+  /** Append a freshly loaded feed batch without interrupting the current track. */
+  appendToQueue: (items: SongSearchItem[]) => void
   removeFromQueue: (index: number) => void
   clearQueue: () => void
   moveQueueToNext: (index: number) => void
@@ -200,7 +202,7 @@ type MusicPlayerContextValue = ReturnType<typeof usePlayerLyrics> & ReturnType<t
   setAutoNextHandler: (handler: AutoNextHandler | null) => void
 }
 
-type MusicBrowseValue = Pick<MusicPlayerContextValue, 'artistTarget' | 'openArtist' | 'closeArtist' | 'current' | 'playlist' | 'currentIndex' | 'isPlaying' | 'playLoading' | 'pendingTrackKey' | 'unsupportedFormat' | 'preferredQuality' | 'playMode' | 'canPrev' | 'canNext' | 'setPlaylist' | 'playPlaylist' | 'playFromQueue' | 'addToQueue' | 'removeFromQueue' | 'clearQueue' | 'moveQueueToNext' | 'setPreferredQuality' | 'playSong' | 'playResolvedSong' | 'togglePlay' | 'playPrev' | 'playNext' | 'setAutoNextHandler' | 'roamingSession' | 'roamingBusy' | 'roamingError' | 'startRoaming' | 'nextRoaming' | 'stopRoaming'>
+type MusicBrowseValue = Pick<MusicPlayerContextValue, 'artistTarget' | 'openArtist' | 'closeArtist' | 'current' | 'playlist' | 'currentIndex' | 'isPlaying' | 'playLoading' | 'pendingTrackKey' | 'unsupportedFormat' | 'preferredQuality' | 'playMode' | 'canPrev' | 'canNext' | 'setPlaylist' | 'playPlaylist' | 'playFromQueue' | 'addToQueue' | 'appendToQueue' | 'removeFromQueue' | 'clearQueue' | 'moveQueueToNext' | 'setPreferredQuality' | 'playSong' | 'playResolvedSong' | 'togglePlay' | 'playPrev' | 'playNext' | 'setAutoNextHandler' | 'roamingSession' | 'roamingBusy' | 'roamingError' | 'startRoaming' | 'nextRoaming' | 'stopRoaming'>
 const MusicBrowseContext = createContext<MusicBrowseValue | null>(null)
 
 const MusicPlayerContext = createContext<MusicPlayerContextValue | null>(null)
@@ -685,6 +687,15 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     })
     message.success(position === 'next' ? '将在当前歌曲后播放' : '已添加到播放队列')
   }, [current, message, playSong, preferredQuality])
+
+  const appendToQueue = useCallback((items: SongSearchItem[]) => {
+    if (!items.length) return
+    setPlaylistState((previous) => {
+      const existing = new Set(previous.map((item) => `${item.source}:${item.id}`))
+      const fresh = items.filter((item) => !existing.has(`${item.source}:${item.id}`))
+      return fresh.length ? [...previous, ...fresh] : previous
+    })
+  }, [])
 
   const removeFromQueue = useCallback((index: number) => {
     if (index === currentIndex) {
@@ -1176,6 +1187,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       playPlaylist,
       playFromQueue,
       addToQueue,
+      appendToQueue,
       removeFromQueue,
       clearQueue,
       moveQueueToNext,
@@ -1212,6 +1224,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       playNext,
       playFromQueue,
       addToQueue,
+      appendToQueue,
       removeFromQueue,
       clearQueue,
       moveQueueToNext,
@@ -1236,9 +1249,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   )
 
   const browse = useMemo<MusicBrowseValue>(() => ({
-    artistTarget, openArtist, closeArtist, current, playlist, currentIndex, isPlaying, playLoading, pendingTrackKey, unsupportedFormat, preferredQuality, playMode, canPrev, canNext, setPlaylist, playPlaylist, playFromQueue, addToQueue, removeFromQueue, clearQueue, moveQueueToNext, setPreferredQuality, playSong, playResolvedSong, togglePlay, playPrev, playNext, setAutoNextHandler,
+    artistTarget, openArtist, closeArtist, current, playlist, currentIndex, isPlaying, playLoading, pendingTrackKey, unsupportedFormat, preferredQuality, playMode, canPrev, canNext, setPlaylist, playPlaylist, playFromQueue, addToQueue, appendToQueue, removeFromQueue, clearQueue, moveQueueToNext, setPreferredQuality, playSong, playResolvedSong, togglePlay, playPrev, playNext, setAutoNextHandler,
     roamingSession: radio.roamingSession, roamingBusy: radio.roamingBusy, roamingError: radio.roamingError, startRoaming: radio.startRoaming, nextRoaming: radio.nextRoaming, stopRoaming: radio.stopRoaming
-  }), [artistTarget, openArtist, closeArtist, current, playlist, currentIndex, isPlaying, playLoading, pendingTrackKey, unsupportedFormat, preferredQuality, playMode, canPrev, canNext, setPlaylist, playPlaylist, playFromQueue, addToQueue, removeFromQueue, clearQueue, moveQueueToNext, setPreferredQuality, playSong, playResolvedSong, togglePlay, playPrev, playNext, setAutoNextHandler, radio.roamingSession, radio.roamingBusy, radio.roamingError, radio.startRoaming, radio.nextRoaming, radio.stopRoaming])
+  }), [artistTarget, openArtist, closeArtist, current, playlist, currentIndex, isPlaying, playLoading, pendingTrackKey, unsupportedFormat, preferredQuality, playMode, canPrev, canNext, setPlaylist, playPlaylist, playFromQueue, addToQueue, appendToQueue, removeFromQueue, clearQueue, moveQueueToNext, setPreferredQuality, playSong, playResolvedSong, togglePlay, playPrev, playNext, setAutoNextHandler, radio.roamingSession, radio.roamingBusy, radio.roamingError, radio.startRoaming, radio.nextRoaming, radio.stopRoaming])
 
   return (
     <MusicPlayerContext.Provider value={value}>

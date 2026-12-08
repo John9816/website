@@ -3,22 +3,27 @@ import { Alert, Button, Empty, Skeleton } from 'antd'
 import {
   ArrowRight,
   AudioLines,
+  CalendarDays,
   ChevronRight,
   Headphones,
   Heart,
+  History,
+  Infinity as InfinityIcon,
+  ListMusic,
   Pause,
   Play,
+  Plus,
   Radio,
   RefreshCw,
   Search,
   Sparkles,
   Trophy,
+  Waves,
   X,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import {
   getMusicHistory,
-  musicNewSongs,
   musicSearch,
   qishuiDiscovery,
   qqDiscovery,
@@ -26,19 +31,15 @@ import {
 } from '../../api/music'
 import QqAccountControl from './QqAccountControl'
 import { useAuth } from '../../context/AuthContext'
-import { useMusicBrowse, useMusicPlayer } from '../../context/MusicPlayerContext'
+import { useMusicBrowse } from '../../context/MusicPlayerContext'
 import type { MusicQuality, SongSearchItem } from '../../types'
 import MusicCover from '../../components/MusicCover'
-import { useMusicAiRecommendations } from '../../hooks/useMusicAiRecommendations'
 import {
-  AURORA_SCENES,
   AuroraCover,
-  AuroraSceneArt,
   HOT_SEARCHES,
   clearRecentSearchesStorage,
   dailyMeta,
   formatClock,
-  matchReason,
   pushRecentSearch,
   readRecentSearches,
   songKey,
@@ -46,12 +47,30 @@ import {
 } from './MusicHomeShared'
 
 const ALL_QUALITIES: MusicQuality[] = ['128k', '320k', 'flac', 'flac24bit']
+type DailySource = 'qishui' | 'qq' | 'qq-guess'
 
-/** 只有「正在播放」那张卡片订阅音频时钟，其余列表不受每秒更新影响。 */
-function ContinueProgress() {
-  const { currentTime, duration } = useMusicPlayer()
-  const pct = duration > 0 ? Math.min(100, Math.round((currentTime / duration) * 100)) : 0
-  return <span className="ab-continue-card__bar"><i style={{ width: `${pct}%` }} /></span>
+const SOURCE_OPTIONS = [
+  { id: 'qishui' as const, label: '每日推荐', detail: '汽水官方精选', Icon: Waves },
+  { id: 'qq' as const, label: 'QQ 每日 30 首', detail: '你的专属日推', Icon: CalendarDays },
+  { id: 'qq-guess' as const, label: '猜你喜欢', detail: '持续推荐 · 自动续播', Icon: Sparkles },
+]
+
+const SOURCE_COPY = {
+  qishui: {
+    eyebrow: 'QISHUI · DAILY MIX',
+    title: '今天，从这些歌开始',
+    description: '汽水音乐每天为你更新一份推荐。不必先做决定，按下播放，让今天慢慢展开。',
+  },
+  qq: {
+    eyebrow: 'QQ MUSIC · DAILY 30',
+    title: '你的 QQ 每日 30 首',
+    description: '读取你绑定的 QQ 音乐账号，每天更新专属推荐。熟悉与新发现，刚好各有一点。',
+  },
+  'qq-guess': {
+    eyebrow: 'QQ MUSIC · ENDLESS FOR YOU',
+    title: '一直听，总会有新发现',
+    description: '从首批推荐开始，接近队尾时自动补入新歌。跨批次去重，不再受固定首数限制。',
+  },
 }
 
 function historyToSong(item: {
@@ -75,7 +94,7 @@ function historyToSong(item: {
   }
 }
 
-/** Aurora Live 发现页：今日焦点、继续聆听、场景频道、新歌速递与覆盖式搜索。 */
+/** 每日推荐：以推荐来源、主播放区和连续歌曲列表为核心。 */
 export default function MusicDailyPage() {
   const { token, username } = useAuth()
   const navigate = useNavigate()
@@ -84,63 +103,174 @@ export default function MusicDailyPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
-  const [source, setSource] = useState<'qishui' | 'qq' | 'qq-guess'>('qishui')
-  const [aiOpen, setAiOpen] = useState(false)
+  const [source, setSource] = useState<DailySource>('qishui')
   const [history, setHistory] = useState<SongSearchItem[]>([])
-  const [chart, setChart] = useState<SongSearchItem[]>([])
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchKeyword, setSearchKeyword] = useState('')
   const [searchResults, setSearchResults] = useState<SongSearchItem[]>([])
   const [searchLoading, setSearchLoading] = useState(false)
   const [recentSearches, setRecentSearches] = useState<string[]>([])
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [feedMessage, setFeedMessage] = useState('')
+  const [feedError, setFeedError] = useState('')
   const scrollRestoreRef = useRef(0)
-  const ai = useMusicAiRecommendations()
+  const sourceRef = useRef(source)
+  const playerRef = useRef(player)
+  const guessActiveRef = useRef(false)
+  const guessSessionRef = useRef(0)
+  const guessSeenRef = useRef(new Set<string>())
+  const guessRequestRef = useRef<Promise<SongSearchItem[]> | null>(null)
+  const guessAbortRef = useRef<AbortController | null>(null)
   const meta = useMemo(() => dailyMeta(), [])
+  const copy = SOURCE_COPY[source]
+
+  sourceRef.current = source
+  playerRef.current = player
+
+  const stopGuessFeed = useCallback(() => {
+    guessActiveRef.current = false
+    guessSessionRef.current += 1
+  }, [])
+
   const reload = useCallback(() => setRevision((value) => value + 1), [])
 
-  useEffect(() => setSongs([]), [token])
   useEffect(() => {
-    const onChanged = () => setRevision((v) => v + 1)
+    const onChanged = () => setRevision((value) => value + 1)
     window.addEventListener('qq-account-changed', onChanged)
     return () => window.removeEventListener('qq-account-changed', onChanged)
   }, [])
+
   useEffect(() => {
     if (!token) return
     const controller = new AbortController()
+    const session = ++guessSessionRef.current
+    guessActiveRef.current = false
+    guessAbortRef.current?.abort()
+    guessRequestRef.current = null
+    guessSeenRef.current = new Set()
+    setSongs([])
     setLoading(true)
     setError('')
+    setFeedError('')
+    setFeedMessage('')
     const loader = source === 'qq'
       ? qqDiscovery(controller.signal)
       : source === 'qq-guess'
-        ? qqGuessLike(controller.signal)
+        ? qqGuessLike(controller.signal, 2)
         : qishuiDiscovery(controller.signal, revision > 0)
     void loader
-      .then((value) => { if (!controller.signal.aborted) setSongs(value.list) })
-      .catch((e) => {
-        if (controller.signal.aborted) return
+      .then((value) => {
+        if (controller.signal.aborted || session !== guessSessionRef.current) return
+        const list = value.list || []
+        if (source === 'qq-guess') {
+          guessSeenRef.current = new Set(list.map(songKey))
+        }
+        setSongs(list)
+      })
+      .catch((cause) => {
+        if (controller.signal.aborted || session !== guessSessionRef.current) return
         setSongs([])
         setError(source === 'qishui'
           ? '今日推荐暂时未能加载，请稍后重试。'
-          : (e?.message || 'QQ 音乐推荐需要绑定账号，请先在右上角绑定。'))
+          : (cause?.message || 'QQ 音乐推荐需要绑定账号，请先绑定。'))
       })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+      .finally(() => {
+        if (!controller.signal.aborted && session === guessSessionRef.current) setLoading(false)
+      })
     return () => controller.abort()
   }, [token, revision, source])
 
-  // 继续聆听 / 新歌速递：仅登录时按需请求，失败静默隐藏，不影响首屏与游客态。
+  // 最近播放只作侧栏补充，失败时不影响推荐主链路。
   useEffect(() => {
-    if (!token) { setHistory([]); setChart([]); return }
+    if (!token) { setHistory([]); return }
     let alive = true
-    void getMusicHistory(0, 8)
+    void getMusicHistory(0, 5)
       .then((page) => { if (alive) setHistory((page.items || []).map(historyToSong)) })
       .catch(() => { if (alive) setHistory([]) })
-    void musicNewSongs('netease', 1, 8)
-      .then((detail) => { if (alive) setChart(detail.list || []) })
-      .catch(() => { if (alive) setChart([]) })
     return () => { alive = false }
   }, [token])
 
-  // 覆盖式搜索：防抖请求，结果只做预览；关闭后恢复原来的滚动位置。
+  /**
+   * 拉一小批新推荐并跨批次去重。进行中的请求由预取、队尾接歌和手动按钮共享；
+   * 若正在播放猜你喜欢，新歌曲会静默追加到原队列，不打断当前歌曲。
+   */
+  const loadMoreGuesses = useCallback((): Promise<SongSearchItem[]> => {
+    if (guessRequestRef.current) return guessRequestRef.current
+    const session = guessSessionRef.current
+    const controller = new AbortController()
+    guessAbortRef.current = controller
+    setLoadingMore(true)
+    setFeedError('')
+    setFeedMessage('')
+
+    const request = (async () => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const value = await qqGuessLike(controller.signal, 1)
+        const fresh = (value.list || []).filter((song) => !guessSeenRef.current.has(songKey(song)))
+        if (fresh.length) {
+          fresh.forEach((song) => guessSeenRef.current.add(songKey(song)))
+          if (session !== guessSessionRef.current || sourceRef.current !== 'qq-guess') return []
+          setSongs((previous) => {
+            const existing = new Set(previous.map(songKey))
+            return [...previous, ...fresh.filter((song) => !existing.has(songKey(song)))]
+          })
+          if (guessActiveRef.current && session === guessSessionRef.current) {
+            playerRef.current.appendToQueue(fresh)
+          }
+          setFeedMessage(`新加入 ${fresh.length} 首，已加载的歌曲不会重复`)
+          return fresh
+        }
+        // 上游偶尔会整批重复；稍等后换一个批次，而不是把推荐流误判为结束。
+        if (attempt < 2) await new Promise<void>((resolve) => window.setTimeout(resolve, 350))
+      }
+      if (session === guessSessionRef.current) setFeedMessage('这批与已加载内容重复，可以再试一次')
+      return []
+    })()
+      .catch((cause) => {
+        if (!controller.signal.aborted && session === guessSessionRef.current) {
+          setFeedError(cause?.message || '更多推荐暂时未能加载，请稍后重试。')
+        }
+        return []
+      })
+      .finally(() => {
+        if (guessRequestRef.current === request) {
+          guessRequestRef.current = null
+          guessAbortRef.current = null
+          if (session === guessSessionRef.current) setLoadingMore(false)
+        }
+      })
+
+    guessRequestRef.current = request
+    return request
+  }, [])
+
+  // 真正的队尾接歌：最后一张自然播放结束时，补入一批并立即播放其中第一首。
+  useEffect(() => {
+    const handler = async () => {
+      if (!guessActiveRef.current || sourceRef.current !== 'qq-guess') return
+      const session = guessSessionRef.current
+      const fresh = await loadMoreGuesses()
+      if (!fresh.length || !guessActiveRef.current || session !== guessSessionRef.current) return
+      await playerRef.current.playSong(fresh[0])
+    }
+    player.setAutoNextHandler(handler)
+    return () => player.setAutoNextHandler(null)
+  }, [loadMoreGuesses, player.setAutoNextHandler])
+
+  // 队列只剩三首时提前补歌，避免自然播到队尾才等待网络。
+  useEffect(() => {
+    if (source !== 'qq-guess' || !guessActiveRef.current || player.currentIndex < 0) return
+    const remaining = player.playlist.length - player.currentIndex - 1
+    if (remaining <= 3) void loadMoreGuesses()
+  }, [loadMoreGuesses, player.currentIndex, player.playlist.length, source])
+
+  useEffect(() => () => {
+    guessActiveRef.current = false
+    guessSessionRef.current += 1
+    guessAbortRef.current?.abort()
+  }, [])
+
+  // 覆盖式搜索：结果只做预览；关闭后恢复原来的滚动位置。
   useEffect(() => {
     const keyword = searchKeyword.trim()
     setSearchResults([])
@@ -180,221 +310,176 @@ export default function MusicDailyPage() {
     navigate('/music?view=search')
   }
 
-  const { renderActions } = useSongActions(songs)
-  const featured = songs[0]
-  const featuredIsCurrent = !!featured && !!player.current && songKey(featured) === songKey(player.current)
+  const playAt = (items: SongSearchItem[], index = 0, endless = false) => {
+    if (!items.length) return
+    if (endless) {
+      guessActiveRef.current = true
+    } else {
+      stopGuessFeed()
+    }
+    void player.playPlaylist(items, index)
+  }
+
+  const playOther = (items: SongSearchItem[], index = 0) => playAt(items, index, false)
+  const currentInFeed = !!player.current && songs.some((song) => songKey(song) === songKey(player.current!))
   const totalDuration = songs.reduce((sum, song) => sum + (song.durationMs ? song.durationMs / 1000 : song.durationSec || 0), 0)
   const totalMinutes = Math.round(totalDuration / 60)
-  const aiReasonFor = (song: { name?: string | null; artist?: string | null }) => matchReason(song, ai.recommendations)
-  const heroReason = featured ? aiReasonFor(featured) : ''
+  const { renderActions } = useSongActions(songs)
 
   const playDaily = () => {
     if (!songs.length) return
-    if (featuredIsCurrent) player.togglePlay()
-    else void player.playPlaylist(songs)
-  }
-  const openAi = () => {
-    setAiOpen(true)
-    if (!ai.loading && ai.recommendations.length === 0) void ai.generateRecommendations()
+    if (currentInFeed) player.togglePlay()
+    else playAt(songs, 0, source === 'qq-guess')
   }
 
-  const quickActions = [
-    { label: '播放今日推荐', detail: `${songs.length || '—'} 首精选`, icon: Play, action: playDaily, tone: 'coral', disabled: !songs.length },
-    { label: '音乐漫游', detail: '按场景持续收听', icon: Radio, action: () => navigate('/music?view=roaming'), tone: 'violet' },
-    { label: '热门榜单', detail: '发现正在流行', icon: Trophy, action: () => navigate('/music?view=toplist'), tone: 'blue' },
-    { label: '我的喜欢', detail: '回到熟悉的旋律', icon: Heart, action: () => navigate('/music?view=favorites'), tone: 'green' },
+  const quickLinks = [
+    { label: '音乐漫游', detail: '按场景持续听', Icon: Radio, view: 'roaming' },
+    { label: '热门榜单', detail: '正在流行', Icon: Trophy, view: 'toplist' },
+    { label: '我的喜欢', detail: '熟悉的旋律', Icon: Heart, view: 'favorites' },
+    { label: '我的歌单', detail: '你的收藏', Icon: ListMusic, view: 'playlists' },
   ]
 
   return (
-    <div className="music-daily music-discovery music-home-v4 aurora-home">
-      <header className="daily-home-head ab-home-head">
+    <div className={`music-daily daily-v5${source === 'qq-guess' ? ' is-endless' : ''}`}>
+      <header className="daily-v5__header">
         <div>
-          <span>{meta.dateLabel} · {meta.weekday}</span>
-          <h1>今天想听什么？</h1>
-          <p>{username ? `${username}，为你准备好今日推荐。` : '从一首喜欢的歌开始，慢慢发现更多。'}</p>
+          <span className="daily-v5__date"><CalendarDays size={14} />{meta.dateLabel} · {meta.weekday}</span>
+          <h1>每日推荐<span aria-hidden="true">.</span></h1>
+          <p>{username ? `${username}，今天也留一点时间给音乐。` : '从一首喜欢的歌开始，慢慢发现更多。'}</p>
         </div>
-        <div className="ab-home-head__ops">
-          <div className="daily-source-switch" role="group" aria-label="推荐来源">
-            <button type="button" className={source === 'qishui' ? 'is-active' : ''} onClick={() => source !== 'qishui' && setSource('qishui')}>汽水</button>
-            <button type="button" className={source === 'qq' ? 'is-active' : ''} onClick={() => source !== 'qq' && setSource('qq')}>QQ 音乐</button>
-            <button type="button" className={source === 'qq-guess' ? 'is-active' : ''} onClick={() => source !== 'qq-guess' && setSource('qq-guess')}>猜你喜欢</button>
-          </div>
+        <div className="daily-v5__header-ops">
           {(source === 'qq' || source === 'qq-guess') && <QqAccountControl />}
-          <button type="button" className="ab-search-trigger" onClick={openSearch}>
-            <Search size={17} /> 搜索歌曲
-          </button>
-          <button type="button" className="music-studio-icon" onClick={reload} disabled={loading} aria-label="刷新今日推荐" title="刷新推荐">
-            <RefreshCw size={19} className={loading ? 'is-spinning' : ''} />
+          <button type="button" className="daily-v5__search" onClick={openSearch}><Search size={17} />搜索歌曲</button>
+          <button type="button" className="daily-v5__icon-button" onClick={reload} disabled={loading} aria-label="刷新推荐" title="刷新推荐">
+            <RefreshCw size={18} className={loading ? 'is-spinning' : ''} />
           </button>
         </div>
       </header>
 
-      <section className="daily-quick-grid ab-quick-grid" aria-label="快捷入口">
-        {quickActions.map(({ label, detail, icon: Icon, action, tone, disabled }) => (
-          <button type="button" key={label} className={`daily-quick daily-quick--${tone} ab-quick`} onClick={action} disabled={disabled}>
-            <span className="daily-quick__icon"><Icon size={21} fill={label === '播放今日推荐' ? 'currentColor' : 'none'} /></span>
+      <nav className="daily-v5__sources" aria-label="推荐来源">
+        {SOURCE_OPTIONS.map(({ id, label, detail, Icon }) => (
+          <button type="button" key={id} className={source === id ? 'is-active' : ''} onClick={() => source !== id && setSource(id)} aria-pressed={source === id}>
+            <span className="daily-v5__source-icon"><Icon size={20} /></span>
             <span><strong>{label}</strong><small>{detail}</small></span>
+            {id === 'qq-guess' ? <InfinityIcon className="daily-v5__source-tail" size={19} /> : <ChevronRight className="daily-v5__source-tail" size={16} />}
           </button>
         ))}
-      </section>
+      </nav>
 
-      {/* 今日焦点：封面拼贴 + 渐变环境光 + 单一主播放按钮 */}
-      <section className="daily-hero ab-hero" aria-label="每日推荐">
-        <span className="ab-hero__glow" aria-hidden="true" />
-        <div className="daily-hero__art ab-hero__collage">
-          {songs.length ? (
-            <div className="ab-hero__tiles">
-              {songs.slice(0, 4).map((song, index) => (
-                <span key={`${songKey(song)}:${index}`} className={`ab-hero__tile ab-hero__tile--${index}`}>
-                  <AuroraCover
-                    src={song.coverUrl}
-                    seed={songKey(song)}
-                    size={index === 0 ? 176 : 84}
-                    rounded={index === 0 ? 18 : 12}
-                    loading="eager"
-                  />
-                </span>
-              ))}
-            </div>
-          ) : <div className="daily-hero__art-empty"><Headphones size={52} /></div>}
+      <section className="daily-v5__stage" aria-label={copy.title}>
+        <div className="daily-v5__art" aria-hidden="true">
+          <span className="daily-v5__art-orbit" />
+          {songs.length ? songs.slice(0, 3).map((song, index) => (
+            <span className={`daily-v5__cover daily-v5__cover--${index}`} key={songKey(song)}>
+              <MusicCover src={song.coverUrl} size={index === 0 ? 220 : 168} rounded={index === 0 ? 24 : 20} loading="eager" />
+            </span>
+          )) : <div className="daily-v5__art-empty"><Headphones size={54} /></div>}
+          <span className="daily-v5__art-caption"><AudioLines size={14} /> MADE FOR YOU</span>
         </div>
-        <div className="daily-hero__copy ab-hero__copy">
-          <h2>{featured?.name || '你的今日专属歌单'}</h2>
-          {featured?.artist ? (
-            <button type="button" className="daily-hero__artist" onClick={() => player.openArtist(featured.source, featured.artistId, featured.artist)}>{featured.artist}</button>
-          ) : <span className="daily-hero__artist">正在为你挑选</span>}
-          <p>{heroReason || ai.summary || (source === 'qq'
-            ? '根据你绑定的 QQ 音乐账号，每天更新 30 首专属推荐。'
-            : source === 'qq-guess'
-              ? 'QQ 音乐根据你的口味实时刷新的个性化推荐。'
-              : '根据汽水官方推荐，每天更新一份。无需设置，点击就能开始听。')}</p>
-          <div className="daily-hero__actions ab-hero__actions">
-            <Button type="primary" size="large" icon={featuredIsCurrent && player.isPlaying ? <Pause size={17} /> : <Play size={17} fill="currentColor" />} disabled={!featured} loading={featuredIsCurrent && player.playLoading} onClick={playDaily}>
-              {featuredIsCurrent ? (player.isPlaying ? '暂停' : '继续播放') : '立即播放'}
-            </Button>
-            <button type="button" className="daily-hero__secondary" onClick={reload} disabled={loading}><RefreshCw size={16} />换一批</button>
+
+        <div className="daily-v5__stage-copy">
+          <span className="daily-v5__eyebrow">{source === 'qq-guess' && <InfinityIcon size={15} />}{copy.eyebrow}</span>
+          <h2>{copy.title}</h2>
+          <p>{copy.description}</p>
+          <div className="daily-v5__stage-actions">
+            <button type="button" className="daily-v5__play" onClick={playDaily} disabled={!songs.length || (currentInFeed && player.playLoading)}>
+              <span>{currentInFeed && player.isPlaying ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}</span>
+              {currentInFeed ? (player.isPlaying ? '暂停播放' : '继续播放') : source === 'qq-guess' ? '开始连续播放' : '播放全部'}
+            </button>
+            <button type="button" className="daily-v5__refresh" onClick={reload} disabled={loading}><RefreshCw size={16} />换一批</button>
           </div>
-          <div className="daily-hero__meta"><span>{songs.length} 首歌曲</span>{totalMinutes > 0 && <span>约 {totalMinutes} 分钟</span>}<span>{source === 'qq' ? 'QQ 音乐 · 我的每日推荐' : source === 'qq-guess' ? 'QQ 音乐 · 猜你喜欢' : '汽水音乐 · 官方推荐'}</span></div>
-        </div>
-      </section>
-
-      {/* 继续聆听：横向最近播放，封面带播放进度标记 */}
-      <section className="ab-section daily-continue" aria-label="继续聆听">
-        <div className="ab-section__head">
-          <div><h2>继续聆听</h2><p>从上次停下的地方接着听</p></div>
-          <button type="button" className="ab-section__more" onClick={() => navigate('/music?view=history')}>播放历史 <ChevronRight size={15} /></button>
-        </div>
-        {token && history.length ? (
-          <div className="ab-continue-rail">
-            {history.slice(0, 8).map((song) => {
-              const isCurrent = !!player.current && songKey(player.current) === songKey(song)
-              return (
-                <button type="button" key={songKey(song)} className={`ab-continue-card${isCurrent ? ' is-current' : ''}`}
-                  onClick={() => void player.playPlaylist(history, history.findIndex((item) => songKey(item) === songKey(song)))}
-                  aria-label={`播放 ${song.name}`}>
-                  <AuroraCover src={song.coverUrl} seed={songKey(song)} size={72} rounded={14} />
-                  <span className="ab-continue-card__copy"><strong>{song.name}</strong><small>{song.artist}</small></span>
-                  {isCurrent ? <ContinueProgress /> : null}
-                  <span className="ab-continue-card__play"><Play size={14} fill="currentColor" /></span>
-                </button>
-              )
-            })}
+          <div className="daily-v5__stats">
+            <span><strong>{songs.length || '—'}</strong>{source === 'qq-guess' ? '首已加载' : '首歌曲'}</span>
+            {totalMinutes > 0 && <span><strong>{totalMinutes}</strong>分钟</span>}
+            <span>{source === 'qq-guess' ? <><InfinityIcon size={17} />持续补歌</> : <><CalendarDays size={15} />每日更新</>}</span>
           </div>
-        ) : (
-          <p className="ab-empty">{token ? '最近还没有播放记录，先听一首吧。' : '登录后可在这里接着听最近播放的歌曲。'}</p>
-        )}
-      </section>
-
-      {/* 场景频道：渐变 + 动态图形 + 内置图标兜底 */}
-      <section className="ab-section daily-scenes" aria-label="按场景听">
-        <div className="ab-section__head">
-          <div><h2>按场景听</h2><p>挑一个此刻的心情</p></div>
         </div>
-        <div className="ab-scene-grid">
-          {AURORA_SCENES.map((scene) => (
-            <button type="button" key={scene.id} className={`ab-scene ab-tone--${scene.tone}`}
-              onClick={() => navigate(`/music?view=${scene.view}`)}>
-              <span className={`ab-scene__glyph ab-scene__glyph--${scene.glyph}`} aria-hidden="true" />
-              <AuroraSceneArt Icon={scene.Icon} tone={scene.tone} seed={scene.id} size={44} />
-              <span className="ab-scene__copy"><strong>{scene.name}</strong><small>{scene.desc}</small></span>
-              <ArrowRight size={16} className="ab-scene__arrow" />
+
+        <aside className="daily-v5__preview" aria-label="推荐抢先看">
+          <div><span>推荐抢先看</span><small>{source === 'qq-guess' ? '点击任意一首开始连续播放' : '点击单曲立即播放'}</small></div>
+          {loading && !songs.length ? <Skeleton active paragraph={{ rows: 3 }} title={false} /> : songs.slice(0, 3).map((song, index) => (
+            <button type="button" key={songKey(song)} onClick={() => playAt(songs, index, source === 'qq-guess')}>
+              <MusicCover src={song.coverUrl} size={42} rounded={10} loading="eager" />
+              <span><strong>{song.name}</strong><small>{song.artist}</small></span>
+              <Play size={14} fill="currentColor" />
             </button>
           ))}
-        </div>
+        </aside>
       </section>
 
-      {/* 新歌速递：高密度列表，炫酷效果集中在焦点区 */}
-      {chart.length ? (
-        <section className="ab-section daily-charts" aria-label="新歌速递">
-          <div className="ab-section__head">
-            <div><h2>新歌速递</h2><p>刚上架的声音，先听为快</p></div>
-            <button type="button" className="ab-section__more" onClick={() => navigate('/music?view=new')}>全部新歌 <ChevronRight size={15} /></button>
+      <div className="daily-v5__layout">
+        <section className="daily-v5__feed" aria-label="推荐歌曲列表">
+          <div className="daily-v5__section-head">
+            <div>
+              <span className="daily-v5__section-kicker">YOUR SELECTION</span>
+              <h2>{source === 'qq-guess' ? '为你持续推荐' : '今日歌单'} <small>{songs.length || ''}</small></h2>
+              <p>{source === 'qq-guess' ? '首批只是起点；开始播放后，接近队尾会自动补歌。' : '点击歌曲立即播放，也可以插播或加入待播队列。'}</p>
+            </div>
+            <Button icon={<Play size={14} />} disabled={!songs.length} onClick={() => playAt(songs, 0, source === 'qq-guess')}>从头播放</Button>
           </div>
-          <ol className="ab-chart-list">
-            {chart.slice(0, 6).map((song, index) => (
-              <li key={`${songKey(song)}:${index}`}>
-                <span className="ab-chart-list__no">{String(index + 1).padStart(2, '0')}</span>
-                <AuroraCover src={song.coverUrl} seed={songKey(song)} size={44} rounded={9} />
-                <button type="button" className="ab-chart-list__main" onClick={() => void player.playPlaylist(chart, index)} aria-label={`播放 ${song.name}`}>
-                  <strong>{song.name}</strong><small>{song.artist}{song.album ? ` · ${song.album}` : ''}</small>
-                </button>
-                <span className="ab-chart-list__dur">{formatClock(song.durationMs, song.durationSec)}</span>
-                <span className="ab-chart-list__play"><Play size={14} fill="currentColor" /></span>
-              </li>
-            ))}
-          </ol>
+
+          {error ? <Alert type="warning" showIcon message={error} action={<Button onClick={reload}>重试</Button>} /> : loading && !songs.length ? (
+            <div className="daily-v5__skeleton"><Skeleton active paragraph={{ rows: 8 }} /></div>
+          ) : songs.length ? (
+            <div className="daily-v5__tracks">
+              {songs.map((song, index) => {
+                const isCurrent = !!player.current && songKey(player.current) === songKey(song)
+                return (
+                  <article key={songKey(song)} className={`daily-v5__track${isCurrent ? ' is-current' : ''}`}>
+                    <span className="daily-v5__track-no">{isCurrent && player.isPlaying ? <AudioLines size={16} /> : String(index + 1).padStart(2, '0')}</span>
+                    <button type="button" className="daily-v5__track-main" onClick={() => playAt(songs, index, source === 'qq-guess')} aria-label={`播放 ${song.name}`}>
+                      <span className="daily-v5__track-cover"><MusicCover src={song.coverUrl} size={48} rounded={10} loading="lazy" /><i><Play size={14} fill="currentColor" /></i></span>
+                      <span className="daily-v5__track-info"><strong>{song.name}</strong><small>{song.artist}</small></span>
+                    </button>
+                    <span className="daily-v5__track-album">{song.album || '—'}</span>
+                    <span className="daily-v5__track-duration">{formatClock(song.durationMs, song.durationSec)}</span>
+                    <span className="daily-v5__track-ops">{renderActions(song)}</span>
+                  </article>
+                )
+              })}
+            </div>
+          ) : <Empty description="今天还没有推荐，搜索一位喜欢的歌手吧" />}
+
+          {source === 'qq-guess' && songs.length > 0 && (
+            <div className="daily-v5__feed-more">
+              <div className="daily-v5__live-status">
+                <span className={guessActiveRef.current ? 'is-live' : ''}><InfinityIcon size={18} /></span>
+                <div><strong>{loadingMore ? '正在寻找下一批好歌…' : guessActiveRef.current ? '自动续播进行中' : '自动续播已就绪'}</strong><small>{feedMessage || (guessActiveRef.current ? '接近队尾自动补歌，当前播放不会被打断' : '从列表开始播放后，将持续为你推荐')}</small></div>
+              </div>
+              <Button icon={<Plus size={15} />} loading={loadingMore} onClick={() => void loadMoreGuesses()}>再推荐一些</Button>
+              {feedError && <Alert type="warning" showIcon message={feedError} action={<Button size="small" onClick={() => void loadMoreGuesses()}>重试</Button>} />}
+            </div>
+          )}
         </section>
-      ) : null}
 
-      <section className="daily-list ab-daily-list" aria-label="为你推荐">
-        <div className="daily-section-head">
-          <div><h2>为你推荐 <span>{songs.length || ''}</span></h2><p>点击歌曲立即播放，也可以插播或加入待播队列</p></div>
-          <Button icon={<Play size={15} />} disabled={!songs.length} onClick={() => void player.playPlaylist(songs)}>播放全部</Button>
-        </div>
-        {error ? <Alert type="warning" message={error} action={<Button onClick={reload}>重试</Button>} /> : loading && !songs.length ? (
-          <div className="daily-skeleton"><Skeleton active paragraph={{ rows: 6 }} /></div>
-        ) : songs.length ? (
-          <div className="daily-track-grid ab-track-grid">
-            {songs.map((song, index) => {
-              const isCurrent = player.current && songKey(player.current) === songKey(song)
-              const reason = aiReasonFor(song)
+        <aside className="daily-v5__sidebar">
+          <section className="daily-v5__history" aria-label="继续聆听">
+            <div className="daily-v5__aside-head"><span><History size={17} />继续聆听</span><button type="button" onClick={() => navigate('/music?view=history')}>全部 <ChevronRight size={14} /></button></div>
+            {token && history.length ? history.slice(0, 4).map((song) => {
+              const index = history.findIndex((item) => songKey(item) === songKey(song))
               return (
-                <article key={`${songKey(song)}:${index}`} className={`daily-track${isCurrent ? ' is-current' : ''}`}>
-                  <button type="button" className="daily-track__main" onClick={() => void player.playPlaylist(songs, index)} aria-label={`播放 ${song.name}`}>
-                    <span className="daily-track__cover">
-                      <MusicCover src={song.coverUrl} size={50} rounded={10} loading="lazy" />
-                      <i>{isCurrent && player.isPlaying ? <AudioLines size={16} /> : <Play size={15} fill="currentColor" />}</i>
-                    </span>
-                    <span className="daily-track__info"><strong>{song.name}</strong><small>{song.artist}{song.album ? ` · ${song.album}` : ''}</small>{reason && <em>{reason}</em>}</span>
-                  </button>
-                  <span className="daily-track__dur">{formatClock(song.durationMs, song.durationSec)}</span>
-                  <span className="daily-track__ops">{renderActions(song)}</span>
-                </article>
+                <button type="button" className="daily-v5__history-row" key={songKey(song)} onClick={() => playOther(history, index)}>
+                  <MusicCover src={song.coverUrl} size={44} rounded={10} />
+                  <span><strong>{song.name}</strong><small>{song.artist}</small></span>
+                  <Play size={13} fill="currentColor" />
+                </button>
               )
-            })}
-          </div>
-        ) : <Empty description="今天还没有推荐，搜索一位喜欢的歌手吧" />}
-      </section>
+            }) : <p className="daily-v5__aside-empty">{token ? '最近还没有播放记录，先听一首吧。' : '登录后可在这里接着听。'}</p>}
+          </section>
 
-      <section className="daily-ai" aria-label="AI 挑歌">
-        <div className="daily-ai__head">
-          <span className="daily-ai__icon"><Sparkles size={20} /></span>
-          <div><h3>让 AI 说说为什么</h3><p>结合最近的播放历史生成推荐理由，按需请求，不影响首屏。</p></div>
-          <Button onClick={aiOpen ? () => void ai.generateRecommendations() : openAi} loading={ai.loading} icon={aiOpen ? <RefreshCw size={15} /> : <Sparkles size={15} />}>{aiOpen ? '重新生成' : '生成推荐语'}</Button>
-        </div>
-        {aiOpen && <div className="daily-ai__body">
-          {ai.loading && <div className="daily-ai__loading"><span className="daily-ai__pulse" /><span>{ai.phase || '正在准备推荐'}</span><Skeleton active paragraph={{ rows: 2 }} title={false} /></div>}
-          {!ai.loading && ai.error && <Alert type="info" message={ai.error} />}
-          {!ai.loading && ai.summary && <blockquote className="daily-ai__summary">{ai.summary}</blockquote>}
-          {!ai.loading && ai.recommendations.length > 0 && <div className="daily-ai__grid">{ai.recommendations.slice(0, 6).map((item, index) => (
-            <button type="button" className="daily-ai__card" key={songKey(item.song)} onClick={() => void player.playPlaylist(ai.recommendations.map((entry) => entry.song), index)}>
-              <MusicCover src={item.song.coverUrl} size={48} rounded={9} loading="lazy" /><span className="daily-ai__card-copy"><strong>{item.song.name}</strong><small>{item.song.artist}</small><em>{item.reason}</em></span><Play size={15} />
-            </button>
-          ))}</div>}
-        </div>}
-      </section>
+          <section className="daily-v5__shortcuts" aria-label="更多音乐入口">
+            <div className="daily-v5__aside-head"><span>继续探索</span></div>
+            <div>
+              {quickLinks.map(({ label, detail, Icon, view }) => (
+                <button type="button" key={view} onClick={() => navigate(`/music?view=${view}`)}>
+                  <Icon size={18} /><span><strong>{label}</strong><small>{detail}</small></span><ArrowRight size={14} />
+                </button>
+              ))}
+            </div>
+          </section>
+        </aside>
+      </div>
 
-      {/* 覆盖式搜索：最近搜索 / 热门词 / 结果预览，关闭恢复滚动位置 */}
       {searchOpen && (
         <div className="ab-search" role="dialog" aria-modal="true" aria-label="搜索音乐"
           onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); closeSearch() } }}>
@@ -402,67 +487,32 @@ export default function MusicDailyPage() {
           <div className="ab-search__panel">
             <div className="ab-search__bar">
               <Search size={18} />
-              <input
-                autoFocus
-                value={searchKeyword}
-                onChange={(event) => setSearchKeyword(event.target.value)}
+              <input autoFocus value={searchKeyword} onChange={(event) => setSearchKeyword(event.target.value)}
                 onKeyDown={(event) => { if (event.key === 'Enter') submitSearch(searchKeyword) }}
-                placeholder="搜索歌曲、歌手…"
-                aria-label="搜索关键词"
-              />
+                placeholder="搜索歌曲、歌手…" aria-label="搜索关键词" />
               <button type="button" onClick={closeSearch} aria-label="关闭搜索"><X size={18} /></button>
             </div>
-
             <div className="ab-search__body">
-              {!searchKeyword.trim() ? (
-                <>
-                  <div className="ab-search__group">
-                    <div className="ab-search__group-head">
-                      <span>最近搜索</span>
-                      {recentSearches.length ? (
-                        <button type="button" onClick={() => { clearRecentSearchesStorage(); setRecentSearches([]) }}>清空</button>
-                      ) : null}
-                    </div>
-                    <div className="ab-search__chips">
-                      {recentSearches.length ? recentSearches.map((item) => (
-                        <button type="button" key={item} onClick={() => setSearchKeyword(item)}>{item}</button>
-                      )) : <span className="ab-search__empty">还没有搜索记录</span>}
-                    </div>
-                  </div>
-                  <div className="ab-search__group">
-                    <div className="ab-search__group-head"><span>大家都在搜</span></div>
-                    <div className="ab-search__chips ab-search__hot">
-                      {HOT_SEARCHES.map((item) => (
-                        <button type="button" key={item} onClick={() => setSearchKeyword(item)}>{item}</button>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              ) : !token ? (
-                <p className="ab-search__hint">登录后可查看搜索结果并直接播放。</p>
-              ) : searchLoading ? (
-                <div className="ab-search__preview-loading"><Skeleton active paragraph={{ rows: 3 }} title={false} /></div>
-              ) : searchResults.length ? (
-                <div className="ab-search__preview">
-                  {searchResults.map((song, index) => (
-                    <button type="button" key={`${songKey(song)}:${index}`} className="ab-preview-row"
-                      onClick={() => { pushRecentSearch(searchKeyword); void player.playPlaylist(searchResults, index); closeSearch() }}>
+              {!searchKeyword.trim() ? <>
+                <div className="ab-search__group">
+                  <div className="ab-search__group-head"><span>最近搜索</span>{recentSearches.length ? <button type="button" onClick={() => { clearRecentSearchesStorage(); setRecentSearches([]) }}>清空</button> : null}</div>
+                  <div className="ab-search__chips">{recentSearches.length ? recentSearches.map((item) => <button type="button" key={item} onClick={() => setSearchKeyword(item)}>{item}</button>) : <span className="ab-search__empty">还没有搜索记录</span>}</div>
+                </div>
+                <div className="ab-search__group">
+                  <div className="ab-search__group-head"><span>大家都在搜</span></div>
+                  <div className="ab-search__chips ab-search__hot">{HOT_SEARCHES.map((item) => <button type="button" key={item} onClick={() => setSearchKeyword(item)}>{item}</button>)}</div>
+                </div>
+              </> : !token ? <p className="ab-search__hint">登录后可查看搜索结果并直接播放。</p>
+                : searchLoading ? <div className="ab-search__preview-loading"><Skeleton active paragraph={{ rows: 3 }} title={false} /></div>
+                  : searchResults.length ? <div className="ab-search__preview">{searchResults.map((song, index) => (
+                    <button type="button" key={songKey(song)} className="ab-preview-row" onClick={() => { pushRecentSearch(searchKeyword); playOther(searchResults, index); closeSearch() }}>
                       <AuroraCover src={song.coverUrl} seed={songKey(song)} size={40} rounded={8} />
                       <span className="ab-preview-row__copy"><strong>{song.name}</strong><small>{song.artist}</small></span>
                       <span className="ab-preview-row__dur">{formatClock(song.durationMs, song.durationSec)}</span>
                     </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="ab-search__hint">没有找到匹配的歌曲，换个关键词试试。</p>
-              )}
+                  ))}</div> : <p className="ab-search__hint">没有找到匹配的歌曲，换个关键词试试。</p>}
             </div>
-
-            <div className="ab-search__footer">
-              <button type="button" className="ab-search__submit" onClick={() => submitSearch(searchKeyword)}>
-                前往完整搜索 <ArrowRight size={15} />
-              </button>
-            </div>
+            <div className="ab-search__footer"><button type="button" className="ab-search__submit" onClick={() => submitSearch(searchKeyword)}>前往完整搜索 <ArrowRight size={15} /></button></div>
           </div>
         </div>
       )}
