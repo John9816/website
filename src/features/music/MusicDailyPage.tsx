@@ -22,6 +22,7 @@ import {
   musicSearch,
   qishuiDiscovery,
   qqDiscovery,
+  qqGuessLike,
 } from '../../api/music'
 import QqAccountControl from './QqAccountControl'
 import { useAuth } from '../../context/AuthContext'
@@ -83,8 +84,7 @@ export default function MusicDailyPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
-  const [source, setSource] = useState<'qishui' | 'qq'>('qishui')
-  const [qqBound, setQqBound] = useState(false)
+  const [source, setSource] = useState<'qishui' | 'qq' | 'qq-guess'>('qishui')
   const [aiOpen, setAiOpen] = useState(false)
   const [history, setHistory] = useState<SongSearchItem[]>([])
   const [chart, setChart] = useState<SongSearchItem[]>([])
@@ -100,7 +100,7 @@ export default function MusicDailyPage() {
 
   useEffect(() => setSongs([]), [token])
   useEffect(() => {
-    const onChanged = () => { setQqBound(true); setRevision((v) => v + 1) }
+    const onChanged = () => setRevision((v) => v + 1)
     window.addEventListener('qq-account-changed', onChanged)
     return () => window.removeEventListener('qq-account-changed', onChanged)
   }, [])
@@ -109,15 +109,19 @@ export default function MusicDailyPage() {
     const controller = new AbortController()
     setLoading(true)
     setError('')
-    const loader = source === 'qq' ? qqDiscovery(controller.signal) : qishuiDiscovery(controller.signal, revision > 0)
+    const loader = source === 'qq'
+      ? qqDiscovery(controller.signal)
+      : source === 'qq-guess'
+        ? qqGuessLike(controller.signal)
+        : qishuiDiscovery(controller.signal, revision > 0)
     void loader
       .then((value) => { if (!controller.signal.aborted) setSongs(value.list) })
       .catch((e) => {
         if (controller.signal.aborted) return
         setSongs([])
-        setError(source === 'qq'
-          ? (e?.message || 'QQ 音乐每日推荐需要绑定账号，请先在右上角绑定。')
-          : '今日推荐暂时未能加载，请稍后重试。')
+        setError(source === 'qishui'
+          ? '今日推荐暂时未能加载，请稍后重试。'
+          : (e?.message || 'QQ 音乐推荐需要绑定账号，请先在右上角绑定。'))
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
@@ -213,8 +217,9 @@ export default function MusicDailyPage() {
           <div className="daily-source-switch" role="group" aria-label="推荐来源">
             <button type="button" className={source === 'qishui' ? 'is-active' : ''} onClick={() => source !== 'qishui' && setSource('qishui')}>汽水</button>
             <button type="button" className={source === 'qq' ? 'is-active' : ''} onClick={() => source !== 'qq' && setSource('qq')}>QQ 音乐</button>
+            <button type="button" className={source === 'qq-guess' ? 'is-active' : ''} onClick={() => source !== 'qq-guess' && setSource('qq-guess')}>猜你喜欢</button>
           </div>
-          {source === 'qq' && <QqAccountControl />}
+          {(source === 'qq' || source === 'qq-guess') && <QqAccountControl />}
           <button type="button" className="ab-search-trigger" onClick={openSearch}>
             <Search size={17} /> 搜索歌曲
           </button>
@@ -260,14 +265,16 @@ export default function MusicDailyPage() {
           ) : <span className="daily-hero__artist">正在为你挑选</span>}
           <p>{heroReason || ai.summary || (source === 'qq'
             ? '根据你绑定的 QQ 音乐账号，每天更新 30 首专属推荐。'
-            : '根据汽水官方推荐，每天更新一份。无需设置，点击就能开始听。')}</p>
+            : source === 'qq-guess'
+              ? 'QQ 音乐根据你的口味实时刷新的个性化推荐。'
+              : '根据汽水官方推荐，每天更新一份。无需设置，点击就能开始听。')}</p>
           <div className="daily-hero__actions ab-hero__actions">
             <Button type="primary" size="large" icon={featuredIsCurrent && player.isPlaying ? <Pause size={17} /> : <Play size={17} fill="currentColor" />} disabled={!featured} loading={featuredIsCurrent && player.playLoading} onClick={playDaily}>
               {featuredIsCurrent ? (player.isPlaying ? '暂停' : '继续播放') : '立即播放'}
             </Button>
             <button type="button" className="daily-hero__secondary" onClick={reload} disabled={loading}><RefreshCw size={16} />换一批</button>
           </div>
-          <div className="daily-hero__meta"><span>{songs.length} 首歌曲</span>{totalMinutes > 0 && <span>约 {totalMinutes} 分钟</span>}<span>{source === 'qq' ? 'QQ 音乐 · 我的每日推荐' : '汽水音乐 · 官方推荐'}</span></div>
+          <div className="daily-hero__meta"><span>{songs.length} 首歌曲</span>{totalMinutes > 0 && <span>约 {totalMinutes} 分钟</span>}<span>{source === 'qq' ? 'QQ 音乐 · 我的每日推荐' : source === 'qq-guess' ? 'QQ 音乐 · 猜你喜欢' : '汽水音乐 · 官方推荐'}</span></div>
         </div>
       </section>
 
