@@ -69,9 +69,9 @@ export const qqDiscovery = (signal?: AbortSignal) =>
 
 /** QQ 音乐「猜你喜欢」个性化电台；每批 1～4 轮，持续请求即可继续补歌。 */
 export const qqGuessLike = (signal?: AbortSignal, rounds = 4) =>
-  musicRead<{ source: MusicSourceId; kind: string; list: import('../types').SongSearchItem[] }>(
+  request<{ source: MusicSourceId; kind: string; list: import('../types').SongSearchItem[] }>(
     `/api/v1/music/qq/discovery/guess?rounds=${Math.max(1, Math.min(4, Math.round(rounds)))}`,
-    { auth: true, signal }, 60_000)
+    { auth: true, signal })
 
 /** QQ 音乐曲库（已绑定账号）：我喜欢的音乐、我的歌单、歌单曲目。 */
 export interface QqLibraryPlaylistView {
