@@ -67,6 +67,11 @@ export const qqDiscovery = (signal?: AbortSignal) =>
   musicRead<{ source: MusicSourceId; list: import('../types').SongSearchItem[] }>(
     '/api/v1/music/qq/discovery', { auth: true, signal }, 60_000)
 
+/** QQ 音乐「猜你喜欢」个性化电台（最多 20 首，需已绑定账号）。 */
+export const qqGuessLike = (signal?: AbortSignal) =>
+  musicRead<{ source: MusicSourceId; kind: string; list: import('../types').SongSearchItem[] }>(
+    '/api/v1/music/qq/discovery/guess', { auth: true, signal }, 60_000)
+
 /** QQ 音乐曲库（已绑定账号）：我喜欢的音乐、我的歌单、歌单曲目。 */
 export interface QqLibraryPlaylistView {
   id: string
