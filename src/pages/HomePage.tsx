@@ -65,6 +65,16 @@ function displayAddress(url: string) {
 }
 
 function ResourceCard({ link }: { link: NavLink }) {
+  const address = displayAddress(link.url)
+  const description = link.description?.trim() || ''
+  const normalize = (value: string) => value.trim().toLocaleLowerCase()
+  const normalizeAddress = (value: string) => normalize(value)
+    .replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '')
+  const showDescription = description !== '' &&
+    normalize(description) !== normalize(link.name) &&
+    normalizeAddress(description) !== normalizeAddress(address) &&
+    normalizeAddress(description) !== normalizeAddress(link.url)
+
   return (
     <a
       className="home-resource"
@@ -82,10 +92,10 @@ function ResourceCard({ link }: { link: NavLink }) {
       </span>
       <span className="home-resource__body">
         <span className="home-resource__name" title={link.name}>{link.name}</span>
-        <span className="home-resource__description" title={link.description || undefined}>
-          {link.description || displayAddress(link.url)}
-        </span>
-        <span className="home-resource__address">{displayAddress(link.url)}</span>
+        {showDescription && (
+          <span className="home-resource__description" title={description}>{description}</span>
+        )}
+        <span className="home-resource__address">{address}</span>
       </span>
       <ArrowUpRight className="home-resource__arrow" size={15} aria-hidden="true" />
     </a>

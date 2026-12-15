@@ -470,13 +470,13 @@
 .home-tools h2 {
   margin: 0 0 var(--space-3);
   color: var(--text-dim);
-  font-size: var(--text-sm);
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .home-tools__grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
 }
 
@@ -728,8 +728,8 @@
   min-width: 0;
   margin: 0;
   color: var(--text);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.5;
 }
 
@@ -810,7 +810,6 @@
 
 .home-resource__description {
   display: -webkit-box;
-  min-height: 34px;
   overflow: hidden;
   color: var(--text-dim);
   font-size: var(--text-xs);
@@ -823,12 +822,11 @@
   display: block;
   overflow: hidden;
   margin-top: 2px;
-  color: var(--text-dim);
+  color: color-mix(in srgb, var(--text-dim) 65%, var(--text));
   font-size: 10px;
   line-height: 1.6;
   white-space: nowrap;
   text-overflow: ellipsis;
-  opacity: 0.78;
 }
 
 .home-resource__arrow {
@@ -876,10 +874,14 @@
 }
 
 .home-groups--list .home-resource__description {
+  grid-column: 2;
+  grid-row: 1;
   min-height: 0;
 }
 
 .home-groups--list .home-resource__address {
+  grid-column: 3;
+  grid-row: 1;
   margin-top: 0;
   text-align: right;
 }
@@ -1055,7 +1057,7 @@
     padding-inline: var(--space-6);
   }
 
-  .home-tools__grid { gap: 9px; }
+  .home-tools__grid { gap: 10px; }
   .home-tool { gap: 5px; padding-inline: 8px; }
   .home-tool__icon { flex-basis: 28px; width: 28px; }
   .home-tool__arrow { display: none; }
@@ -1065,6 +1067,7 @@
 }
 
 @media (max-width: 960px) {
+  .home-tools__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-resource-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-tool__copy strong { font-size: 12px; }
   .home-tool__icon { flex-basis: 24px; width: 24px; }
@@ -1117,7 +1120,7 @@
   .home-resource__icon { flex-basis: 32px; width: 32px; height: 32px; }
   .home-resource__body { width: 100%; gap: 4px; }
   .home-resource__name { padding-right: 0; font-size: 12px; }
-  .home-resource__description { font-size: 10px; line-height: 16px; min-height: 32px; }
+  .home-resource__description { font-size: 10px; line-height: 16px; }
   .home-resource__address { font-size: 9px; }
   .home-resource__arrow { top: 17px; right: 12px; opacity: 0.55; }
   .home-groups--list .home-resource { flex-direction: row; gap: 12px; padding-inline: 4px; min-height: 78px; }
