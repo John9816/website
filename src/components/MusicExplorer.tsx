@@ -4,6 +4,7 @@ import { MUSIC_SOURCE_OPTIONS as SOURCE_OPTIONS, isMusicSourceId, sourceLabel, n
 import { useCallback, useEffect, useMemo, useRef, useState, Fragment } from 'react'
 import { App as AntApp, Button, Input, Modal, Pagination, Segmented } from 'antd'
 import {
+  ArrowLeft,
   Clock3,
   Heart,
   Headphones,
@@ -58,6 +59,7 @@ import {
 } from '../api/music'
 
 const PLAYLIST_SOURCE_OPTIONS: Array<{ label: string; value: MusicSourceId }> = [
+  { label: 'QQ 音乐', value: 'qq' },
   { label: '网易云', value: 'netease' },
   { label: '酷我', value: 'kuwo' },
   { label: '汽水音乐', value: 'qishui' },
@@ -282,15 +284,15 @@ export default function MusicExplorer() {
 
   const [toplistSource, setToplistSource] = useState<MusicSourceId>('qq')
   const [toplists, setToplists] = useState<ToplistItem[]>([])
-  const [toplistLoading, setToplistLoading] = useState(false)
+  const [toplistLoading, setToplistLoading] = useState(true)
 
-  const [playlistSource, setPlaylistSource] = useState<MusicPlaylistSourceId>('netease')
+  const [playlistSource, setPlaylistSource] = useState<MusicPlaylistSourceId>('qq')
   const [playlistCategory, setPlaylistCategory] = useState('全部')
   const [playlistPage, setPlaylistPage] = useState(1)
   const [playlistPageSize, setPlaylistPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [playlists, setPlaylists] = useState<PlaylistItem[]>([])
   const [playlistTotal, setPlaylistTotal] = useState<number | null>(null)
-  const [playlistLoading, setPlaylistLoading] = useState(false)
+  const [playlistLoading, setPlaylistLoading] = useState(true)
 
   const [newSource, setNewSource] = useState<MusicSourceId>('qq')
   const [newSongsPage, setNewSongsPage] = useState(1)
@@ -315,7 +317,7 @@ export default function MusicExplorer() {
   const [myPlaylistsPageSize, setMyPlaylistsPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [myPlaylists, setMyPlaylists] = useState<ImportedPlaylist[]>([])
   const [myPlaylistsTotal, setMyPlaylistsTotal] = useState(0)
-  const [myPlaylistsLoading, setMyPlaylistsLoading] = useState(false)
+  const [myPlaylistsLoading, setMyPlaylistsLoading] = useState(true)
   const [importDialogVisible, setImportDialogVisible] = useState(false)
   const [importUrl, setImportUrl] = useState('')
   const [importing, setImporting] = useState(false)
@@ -324,7 +326,7 @@ export default function MusicExplorer() {
   const [qqLikedSongs, setQqLikedSongs] = useState<SongSearchItem[]>([])
   const [qqLikedLoading, setQqLikedLoading] = useState(true)
   const [qqPlaylists, setQqPlaylists] = useState<QqLibraryPlaylistView[]>([])
-  const [qqPlaylistsLoading, setQqPlaylistsLoading] = useState(false)
+  const [qqPlaylistsLoading, setQqPlaylistsLoading] = useState(true)
   const [qqActivePlaylist, setQqActivePlaylist] = useState<QqLibraryPlaylistView | null>(null)
   const [qqPlaylistTracks, setQqPlaylistTracks] = useState<SongSearchItem[]>([])
   const [qqPlaylistTracksLoading, setQqPlaylistTracksLoading] = useState(false)
@@ -365,11 +367,13 @@ export default function MusicExplorer() {
       case 'history':
         return historySongs
       case 'favorites':
-        return favoriteSongs
+        return libraryTab === 'qq' ? qqLikedSongs : favoriteSongs
+      case 'my-playlists':
+        return libraryTab === 'qq' && qqActivePlaylist ? qqPlaylistTracks : []
       default:
         return []
     }
-  }, [favoriteSongs, historySongs, newSongsDetail?.list, searchResults, view])
+  }, [favoriteSongs, historySongs, libraryTab, newSongsDetail?.list, qqActivePlaylist, qqLikedSongs, qqPlaylistTracks, searchResults, view])
 
   const favoriteState = useMusicFavorites(activeSongs)
 
@@ -731,6 +735,21 @@ export default function MusicExplorer() {
   }, [view, libraryTab])
 
   useEffect(() => {
+    const onQqChanged = () => {
+      if (!auth.token) return
+      if (view === 'favorites' && libraryTab === 'qq') {
+        void loadQqLiked()
+      } else if (view === 'my-playlists' && libraryTab === 'qq') {
+        setQqActivePlaylist(null)
+        setQqPlaylistTracks([])
+        void loadQqPlaylists()
+      }
+    }
+    window.addEventListener('qq-account-changed', onQqChanged)
+    return () => window.removeEventListener('qq-account-changed', onQqChanged)
+  }, [auth.token, libraryTab, loadQqLiked, loadQqPlaylists, view])
+
+  useEffect(() => {
     setHistoryItems([])
     setHistoryTotal(0)
     setFavoriteItems([])
@@ -793,7 +812,12 @@ export default function MusicExplorer() {
       case 'playlist':
         return `${sourceLabel(playlistSource)} · ${playlists.length} 个歌单`
       case 'my-playlists':
-        return auth.token ? `已导入 · ${myPlaylistsTotal} 个歌单` : '登录后可导入'
+        if (!auth.token) return '登录后可导入'
+        if (libraryTab === 'qq') {
+          if (qqActivePlaylist) return `QQ 歌单 · ${qqActivePlaylist.title}`
+          return qqPlaylistsLoading ? '正在加载 QQ 歌单…' : `QQ 音乐 · ${qqPlaylists.length} 个歌单`
+        }
+        return myPlaylistsLoading ? '正在加载歌单…' : `已导入 · ${myPlaylistsTotal} 个歌单`
       case 'new':
         return newSongsLoading ? "正在加载新歌…" : `${sourceLabel(newSource)} · ${newSongsDetail?.list.length ?? 0} 首`
       case 'history':
@@ -817,7 +841,11 @@ export default function MusicExplorer() {
     lastKeyword,
     lastSearchSource,
     lastSearchTypeOption.label,
+    myPlaylistsLoading,
     myPlaylistsTotal,
+    qqActivePlaylist,
+    qqPlaylists.length,
+    qqPlaylistsLoading,
     newSongsDetail?.list.length,
     newSource,
     playlistSource,
@@ -988,8 +1016,13 @@ export default function MusicExplorer() {
                     value={searchSource}
                     onChange={(value) => {
                       const next = value as MusicSourceId
-                      if (keyword) searchByMeta(keyword, next, searchType)
-                      else { setSearchSource(next); setSearchParams({view:'search',source:next,type:normalizeSearchType(next,searchType)}) }
+                      const nextType = normalizeSearchType(next, searchType)
+                      if (keyword) searchByMeta(keyword, next, nextType)
+                      else {
+                        setSearchSource(next)
+                        setSearchType(nextType)
+                        setSearchParams({ view: 'search', source: next, type: nextType })
+                      }
                     }}
                   />
                   <Segmented
@@ -1191,6 +1224,8 @@ export default function MusicExplorer() {
                   value={playlistSource}
                   onChange={(value) => {
                     setPlaylistSource(value as MusicPlaylistSourceId)
+                    setPlaylists([])
+                    setPlaylistTotal(null)
                     setPlaylistPage(1)
                   }}
                 />
@@ -1468,6 +1503,7 @@ export default function MusicExplorer() {
                 <>
                   <div className="music-library-toolbar" style={{ justifyContent: 'space-between' }}>
                     <Segmented
+                      className="music-library-source"
                       value={libraryTab}
                       onChange={(value) => setLibraryTab(value as 'local' | 'qq')}
                       options={[
@@ -1571,7 +1607,7 @@ export default function MusicExplorer() {
                   ) : qqActivePlaylist ? (
                     <>
                       <div className="music-library-toolbar">
-                        <Button icon={<Play size={14} />} onClick={() => {
+                        <Button icon={<ArrowLeft size={14} />} onClick={() => {
                           setQqActivePlaylist(null)
                           setQqPlaylistTracks([])
                         }}>

@@ -241,14 +241,27 @@ export function describeMediaError(err: MediaError | null): string {
   }
 }
 
+function unwrapProxiedMediaUrl(url: string): string {
+  try {
+    const parsed = new URL(url, 'http://localhost')
+    if (parsed.pathname === MEDIA_PROXY_PATH) {
+      const inner = parsed.searchParams.get('url')?.trim()
+      if (inner) return inner
+    }
+  } catch {
+    // Ignore malformed relative URLs and fall back to raw string matching.
+  }
+  return url
+}
+
 export function detectUnsupportedFormat(url?: string | null): string | null {
   // 播放响应偶发缺 playUrl 时不能让整页崩掉（此处曾被 undefined 触发白屏）
   if (!url) return null
-  const lower = url.toLowerCase()
-  if (/\.(wma)(\?|$)/.test(lower) || /[?&]format\$wma\b/.test(lower)) {
+  const lower = unwrapProxiedMediaUrl(url).toLowerCase()
+  if (/\.(wma)(\?|$)/.test(lower) || /[?&]format[=$]wma\b/.test(lower)) {
     return 'WMA'
   }
-  if (/\.(ape)(\?|$)/.test(lower) || /[?&]format\$ape\b/.test(lower)) {
+  if (/\.(ape)(\?|$)/.test(lower) || /[?&]format[=$]ape\b/.test(lower)) {
     return 'APE'
   }
   return null

@@ -34,7 +34,10 @@ export default function MusicContextPanel({
   const navigate = useNavigate()
   const queueRef = useRef<HTMLDivElement>(null)
   const { current, playlist, currentIndex } = player
-  const openFullPlayer = useCallback(() => navigate('/music/now'), [navigate])
+  const openFullPlayer = useCallback(
+    () => navigate('/music/now', { state: { fromPlayer: true } }),
+    [navigate],
+  )
   const visibleQueue = useMemo(
     () => playlist.slice(Math.max(0, currentIndex)),
     [currentIndex, playlist],

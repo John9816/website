@@ -292,6 +292,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   // otherwise the (same-origin) local stream URL. Drives the load/play effect below.
   const [audioSrc, setAudioSrc] = useState<string | undefined>(undefined)
   const [playlist, setPlaylistState] = useState<SongSearchItem[]>(restored.playlist)
+  const playlistRef = useRef<SongSearchItem[]>(restored.playlist)
+  playlistRef.current = playlist
   const [preferredQuality, setPreferredQualityState] =
     useState<MusicQuality>(getInitialPreferredQuality)
   const [playMode, setPlayModeState] = useState<PlayMode>(getInitialPlayMode)
@@ -478,6 +480,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   const applyPlayInfo = useCallback(
     (row: SongSearchItem, info: PlayInfo, quality: MusicQuality) => {
+      // Stop the previous track before arming wantsPlayRef for the incoming track.
+      audioRef.current?.pause()
       needsResolveRef.current = false
       wantsPlayRef.current = true
       setPreferredQualityState(quality)
@@ -493,11 +497,6 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       })
       setCurrentTime(0)
       setDuration(info.durationSec ?? 0)
-      // Stop the previous track immediately. The new audioSrc isn't set until the
-      // new source resolves, so without this the old song would keep playing (and
-      // the "loading" spinner would mask a silent track switch) for the whole
-      // resolve/decrypt window.
-      audioRef.current?.pause()
       smoothClockLastRef.current = 0
       setPlayLoading(true)
     },
@@ -627,12 +626,26 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           if (generation !== playGenerationRef.current) return
           if (!switched) {
             if (!isCanceledRequest(resolveError)) {
-              message.warning(`《${row.name || '未知歌曲'}》不可用：${musicPlaybackError(row.source, resolveError)}`)
-              const index = playlist.findIndex(item => item.id === row.id && item.source === row.source)
-              if (index >= 0 && index + 1 < playlist.length) window.setTimeout(() => { if (generation === playGenerationRef.current) void playSong(playlist[index + 1], quality) }, 350)
+              const activeQueue = playlistRef.current
+              const maxSkips = Math.min(activeQueue.length, 8)
+              autoSkipStreakRef.current += 1
+              if (autoSkipStreakRef.current >= maxSkips) {
+                message.error(`连续多首无法播放，已停止自动跳过：${musicPlaybackError(row.source, resolveError)}`)
+              } else {
+                message.warning(`《${row.name || '未知歌曲'}》不可用：${musicPlaybackError(row.source, resolveError)}`)
+                const index = activeQueue.findIndex(item => item.id === row.id && item.source === row.source)
+                if (index >= 0 && index + 1 < activeQueue.length) {
+                  window.setTimeout(() => {
+                    if (generation === playGenerationRef.current) {
+                      void playSong(playlistRef.current[index + 1] ?? activeQueue[index + 1], quality)
+                    }
+                  }, 350)
+                }
+              }
             }
             return
           }
+          autoSkipStreakRef.current = 0
           info = switched.info
           playRow = switched.row
           playQuality = switched.quality
@@ -648,7 +661,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [playlist, applyPlayInfo, message, preferredQuality, recordCachedPlayback, resolvePlayInfo, resolveWithFallback, takePreparedNext],
+    [applyPlayInfo, message, preferredQuality, recordCachedPlayback, resolvePlayInfo, resolveWithFallback, takePreparedNext],
   )
 
   const playResolvedSong = useCallback(
@@ -656,11 +669,13 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       radioStop.current?.()
       activePlayRequestRef.current?.controller?.abort()
       activePlayRequestRef.current = null
+      autoSkipStreakRef.current = 0
       playGenerationRef.current += 1
       const resolvedQuality = quality || preferredQuality
       const key = playInfoKey(row, resolvedQuality)
       setPendingTrackKey(key)
       setPlayLoading(true)
+      playlistRef.current = [row]
       setPlaylistState([row])
       cachePlayInfo(row, resolvedQuality, info)
       applyPlayInfo(row, info, resolvedQuality)
@@ -677,6 +692,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     ) => {
       if (!items.length) return
       const nextIndex = Math.min(items.length - 1, Math.max(0, startIndex))
+      autoSkipStreakRef.current = 0
+      playlistRef.current = items
       setPlaylistState(items)
       await playSong(items[nextIndex], quality)
     },
@@ -691,6 +708,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const playFromQueue = useCallback(
     async (index: number, quality = preferredQuality) => {
       if (index < 0 || index >= playlist.length) return
+      autoSkipStreakRef.current = 0
       await playSong(playlist[index], quality)
     },
     [playSong, playlist, preferredQuality],
@@ -827,19 +845,37 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   const snapshotRef = useRef({ current, playlist, time: currentTime })
   snapshotRef.current = { current, playlist, time: currentTime }
+  const savePlayerSnapshot = useCallback(() => {
+    const snapshot = snapshotRef.current
+    try {
+      const metadata = snapshot.current
+        ? { ...snapshot.current, playUrl: '', directUrl: undefined, playAuth: undefined, lyric: undefined }
+        : null
+      localStorage.setItem(
+        PLAYER_STATE_KEY,
+        JSON.stringify({ version: 1, current: metadata, playlist: snapshot.playlist, time: snapshot.time }),
+      )
+    } catch { /* Playback works when storage is full or disabled. */ }
+  }, [])
+
   useEffect(() => {
-    const save = () => {
-      const snapshot = snapshotRef.current
-      try {
-        const metadata = snapshot.current ? { ...snapshot.current, playUrl: '', directUrl: undefined, playAuth: undefined } : null
-        localStorage.setItem(PLAYER_STATE_KEY, JSON.stringify({ version: 1, current: metadata, playlist: snapshot.playlist, time: snapshot.time }))
-      } catch { /* Playback works when storage is full or disabled. */ }
+    savePlayerSnapshot()
+  }, [current, playlist, savePlayerSnapshot])
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') savePlayerSnapshot()
     }
-    save()
-    const timer = window.setInterval(save, 1000)
-    window.addEventListener('pagehide', save)
-    return () => { save(); window.clearInterval(timer); window.removeEventListener('pagehide', save) }
-  }, [current, playlist])
+    window.addEventListener('pagehide', savePlayerSnapshot)
+    document.addEventListener('visibilitychange', onVisibility)
+    const timer = isPlaying ? window.setInterval(savePlayerSnapshot, 3000) : null
+    return () => {
+      savePlayerSnapshot()
+      if (timer != null) window.clearInterval(timer)
+      window.removeEventListener('pagehide', savePlayerSnapshot)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [isPlaying, savePlayerSnapshot])
 
   const setAutoNextHandler = useCallback(
     (handler: AutoNextHandler | null) => {
@@ -955,7 +991,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       setAudioSrc(normalizeMediaUrl(current.playUrl))
       return
     }
-    const key = richPlaybackKey(current.source, current.id, preferredQuality)
+    const key = richPlaybackKey(current.source, current.id, current.requestedQuality)
     setActiveRichPlaybackKey(key)
     const cached = getCachedRichPlayback(key)
     if (cached) {
@@ -1001,13 +1037,20 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     return () => {
       controller.abort()
     }
-  }, [current?.id, current?.source, current?.playUrl, current?.directUrl, current?.playAuth, preferredQuality])
+  }, [current?.id, current?.source, current?.playUrl, current?.directUrl, current?.playAuth, current?.requestedQuality])
 
+  const hasCurrent = !!current
   useEffect(() => {
-    if (unsupportedFormat) return
-
     const el = audioRef.current
-    if (!el || !current || !audioSrc) return
+    if (!el) return
+    if (unsupportedFormat || !hasCurrent || !audioSrc) {
+      if (el.getAttribute('src')) {
+        el.pause()
+        el.removeAttribute('src')
+        el.load()
+      }
+      return
+    }
 
     el.src = audioSrc
     el.load()
@@ -1016,10 +1059,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       setPlayLoading(false)
       if (error?.name === 'AbortError') return
       if (error?.name === 'NotAllowedError') {
+        wantsPlayRef.current = false
         message.warning('浏览器阻止了自动播放，请手动点一下播放按钮。')
       }
     })
-  }, [audioSrc, message, unsupportedFormat])
+  }, [audioSrc, hasCurrent, message, unsupportedFormat])
 
   // High-frequency playback clock. The native `timeupdate` event throttles to
   // ~250ms, so the lyric active line and progress bar would visibly trail the
@@ -1208,7 +1252,10 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   radioStop.current = radio.stopRoaming
   const lyrics = usePlayerLyrics(current, currentTime, authSessionId)
   const mediaPlay = useCallback(() => { if (audioRef.current?.paused) togglePlay() }, [togglePlay])
-  const mediaPause = useCallback(() => audioRef.current?.pause(), [])
+  const mediaPause = useCallback(() => {
+    wantsPlayRef.current = false
+    audioRef.current?.pause()
+  }, [])
   const mediaSessionSupported = useMusicMediaSession(current, lyrics.lyricLines[lyrics.activeLyricIndex]?.text,
     lyrics.bluetoothLyrics, isPlaying, currentTime, duration, mediaPlay, mediaPause,
     canPrev ? playPrev : null, canNext ? playNext : null, seekToTime)
@@ -1309,7 +1356,6 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       <MusicBrowseContext.Provider value={browse}>{children}</MusicBrowseContext.Provider>
       <audio
         ref={audioRef}
-        src={audioSrc}
         preload="metadata"
         style={{ display: 'none' }}
         onLoadStart={() => setPlayLoading(true)}

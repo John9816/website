@@ -307,226 +307,12 @@ function injectShareMeta(html, pathname, data) {
   return out
 }
 
-// --- Now-playing visual enhancement (hotfix, injected as inline style so it
-// is not affected by the immutable-hashed CSS bundles) ---
-/* ============================================================
-   播放页统一视觉（全面重构）
-   设计语言：Apple Music 风沉浸玻璃 · 主题色取封面主色 --now-glow
-   所有规则限定 .now-page*，不影响站点其他页面。
-   ============================================================ */
-const NOW_PLAYER_CSS = `/* ===== 现代克制版播放页（低饱和 / 统一圆角 / 细腻字重 / 大留白 / 深浅主题自适应） ===== */
-
-/* 0) 令牌：氛围统一到封面主题色，极光降饱和 */
-.now-page{
-  --aurora-intensity:.42 !important;
-  --aurora-a:rgb(var(--now-glow));
-  --aurora-b:color-mix(in srgb, rgb(var(--now-glow)) 55%, #8ab4ff);
-  --aurora-c:color-mix(in srgb, rgb(var(--now-glow)) 40%, #c9a6ff);
-}
-
-/* 1) 氛围背景：低饱和柔和光晕，不做满屏发光（浅色主题进一步减淡） */
-.now-page .now-page__ambient{
-  background:
-    radial-gradient(ellipse 62% 50% at 16% 6%, rgba(var(--now-glow),.16), transparent 68%),
-    radial-gradient(ellipse 54% 44% at 88% 94%, rgba(var(--now-glow),.10), transparent 66%) !important;
-  filter:blur(4px) !important;
-  opacity:1 !important;
-}
-[data-theme=light] .now-page .now-page__ambient{
-  background:
-    radial-gradient(ellipse 62% 50% at 16% 6%, rgba(var(--now-glow),.09), transparent 68%),
-    radial-gradient(ellipse 54% 44% at 88% 94%, rgba(var(--now-glow),.06), transparent 66%) !important;
-}
-.now-page .now-aurora__field{filter:none !important}
-
-/* 2) 封面：统一圆角 + 柔和投影，去掉彩色发光 */
-.now-page .now-cover{
-  border-radius:16px !important;
-  box-shadow:0 22px 56px -20px rgba(0,0,0,.42), 0 0 0 1px var(--now-line) !important;
-}
-
-/* 3) 歌名 / 歌手 / 徽章 / 操作按钮 —— 颜色全部走主题变量 */
-.now-page .now-cover-panel__title{
-  white-space:normal !important;overflow:visible !important;text-overflow:clip !important;
-  display:-webkit-box !important;-webkit-line-clamp:2;-webkit-box-orient:vertical;
-  line-height:1.2 !important;font-size:clamp(26px,2.4vw,38px) !important;
-  font-weight:650 !important;letter-spacing:-.02em !important;
-  color:var(--text) !important;
-}
-.now-page .now-cover-panel__artist{font-size:14px !important;font-weight:500 !important;color:var(--now-muted) !important;opacity:1 !important}
-.now-page .now-cover-panel__badges{gap:8px !important}
-.now-page .now-cover-panel__badges span{
-  padding:5px 11px !important;border-radius:8px !important;
-  background:color-mix(in srgb, var(--text) 5%, transparent) !important;border:1px solid var(--now-line) !important;
-  font-size:11px !important;font-weight:600 !important;letter-spacing:.02em !important;
-  color:var(--now-muted) !important;
-}
-.now-page .now-chip{
-  border-radius:8px !important;border:1px solid var(--now-line) !important;
-  background:color-mix(in srgb, var(--text) 5%, transparent) !important;font-size:13px !important;font-weight:600 !important;
-  color:var(--text) !important;
-  padding:9px 16px !important;min-height:38px !important;
-  transition:background .18s ease,border-color .18s ease,color .18s ease !important;
-}
-.now-page .now-chip:hover{background:color-mix(in srgb, var(--text) 10%, transparent) !important;border-color:color-mix(in srgb, var(--text) 28%, transparent) !important;color:var(--text) !important}
-.now-page .now-chip.is-active{background:rgb(var(--now-glow)) !important;border-color:transparent !important;color:var(--on-accent, #fff) !important}
-
-/* 4) 歌词：当前行用主题文字色 + 主题色强调，上下自然渐隐，垂直居中由 JS 跟随 */
-.now-page .now-lyrics{
-  text-align:center !important;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 90%,transparent 100%) !important;
-  mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 90%,transparent 100%) !important;
-}
-.now-page .now-lyrics__line,
-.now-page .now-lyrics__text,
-.now-page .music-lyric-text{justify-content:center !important;text-align:center !important}
-.now-page .now-lyrics__line.is-active,
-.now-page .now-lyrics__line.is-upcoming{
-  opacity:1 !important;font-size:clamp(22px,2vw,30px) !important;font-weight:700 !important;
-  color:var(--text) !important;text-shadow:none !important;transform:none !important;
-}
-.now-page .now-lyrics__line.is-near{opacity:.68 !important;color:var(--text) !important}
-.now-page .now-lyrics__line.is-mid{opacity:.5 !important;color:var(--text) !important}
-.now-page .now-lyrics__line.is-far{opacity:.34 !important;color:var(--text) !important}
-.now-page .now-lyrics__line.is-active .now-lyrics__text,
-.now-page .now-lyrics__line.is-active .music-lyric-text{color:var(--text) !important;font-weight:700 !important;text-shadow:none !important}
-.now-page .now-lyrics__empty{
-  min-height:60% !important;gap:16px !important;padding:40px !important;
-  color:var(--now-muted) !important;font-size:15px !important;
-  background:transparent !important;border-radius:16px !important;
-}
-.now-page .now-lyrics__empty:before{
-  content:"♪";display:flex;align-items:center;justify-content:center;
-  width:70px;height:70px;border-radius:50%;font-size:32px;color:rgb(var(--now-glow));
-  background:rgba(var(--now-glow),.1);
-  box-shadow:0 0 0 1px rgba(var(--now-glow),.24);margin-bottom:8px;
-}
-
-/* 5) 队列项 / 抽屉：去玻璃化，统一圆角，颜色走主题变量 */
-.now-page .now-queue-item{transition:background .18s ease !important;border-radius:8px !important}
-.now-page .now-queue-item:hover{background:color-mix(in srgb, var(--text) 6%, transparent) !important;transform:none !important}
-.now-page .now-queue-item__pill{background:rgb(var(--now-glow)) !important;color:var(--on-accent, #fff) !important;border-color:transparent !important}
-.now-page .now-queue-drawer__sheet{
-  background:var(--panel, color-mix(in srgb, var(--bg) 94%, transparent)) !important;border:1px solid var(--now-line) !important;
-  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
-}
-
-/* ===== 桌面端（>=900px）：克制顶栏 + 左封面右歌词两栏 ===== */
-@media (min-width:900px){
-  /* 6) 顶栏 */
-  .now-page .now-topbar{height:58px !important;padding:0 clamp(20px,3vw,44px) !important;border-bottom:1px solid var(--now-line) !important;background:transparent !important}
-  .now-page .now-topbar__center{gap:3px !important}
-  .now-page .now-topbar__center::before{content:"正在播放";display:inline-flex;font-size:12px !important;font-weight:650 !important;letter-spacing:.18em !important;color:var(--text) !important}
-  .now-page .now-topbar__source{font-size:11px !important;letter-spacing:.02em !important;color:var(--now-muted) !important}
-  .now-page .now-topbar__btn{
-    min-height:34px !important;height:34px !important;padding:0 12px !important;border-radius:8px !important;
-    border:1px solid var(--now-line) !important;background:color-mix(in srgb, var(--text) 4%, transparent) !important;
-    color:var(--now-muted) !important;font-size:12px !important;font-weight:600 !important;
-    transition:color .18s ease,background .18s ease,border-color .18s ease !important;
-  }
-  .now-page .now-topbar__btn--icon{width:34px !important;padding:0 !important}
-  .now-page .now-topbar__btn:hover,
-  .now-page .now-topbar__btn.is-active{background:color-mix(in srgb, var(--text) 9%, transparent) !important;border-color:color-mix(in srgb, var(--text) 24%, transparent) !important;color:var(--text) !important}
-  .now-page .now-topbar__btn--back{justify-self:start !important}
-  .now-page .now-topbar__right{gap:6px !important}
-  .now-page .now-topbar__right .now-topbar__btn--icon:last-child:hover{background:rgba(255,59,48,.14) !important;border-color:rgba(255,59,48,.4) !important;color:#ff5b5b !important}
-
-  /* 7) 主体两栏：左封面、右歌词，更大留白 */
-  .now-page .now-main{
-    display:grid !important;grid-template-columns:minmax(300px,40%) minmax(0,60%) !important;
-    align-items:center !important;gap:clamp(32px,5vw,88px) !important;
-    padding:clamp(20px,3vh,36px) clamp(32px,6vw,96px) !important;overflow:hidden !important;
-  }
-  .now-page .now-cover-panel{border-right:0 !important;padding:0 !important;display:flex !important;align-items:center !important;justify-content:center !important;min-width:0}
-  .now-page .now-cover-panel__inner{width:100%;max-width:460px;gap:clamp(14px,2vh,22px)}
-  .now-page .now-stage{display:flex !important;justify-content:center !important}
-  .now-page .now-cover{width:min(46vh,400px) !important;height:min(46vh,400px) !important;aspect-ratio:auto !important}
-  .now-page .now-cover-panel__title,
-  .now-page .now-cover-panel__artist{text-align:center !important}
-  .now-page .now-cover-panel__artist,
-  .now-page .now-cover-panel__badges,
-  .now-page .now-cover-panel__actions{justify-content:center !important}
-  .now-page .now-lyric-teaser{display:none !important}
-  .now-page .now-lyrics-panel{display:flex !important;flex-direction:column !important;justify-content:flex-start !important;border-right:0 !important;padding:0 !important;min-width:0;max-height:78vh}
-  .now-page .now-lyrics-panel__head{display:none !important}
-  .now-page .now-lyrics{padding:0 clamp(16px,3vw,56px) !important}
-  .now-page .now-upnext,
-  .now-page .now-mobile-tabs{display:none !important}
-
-  /* 8) 底栏：主播放键走主题强调色，去掉彩色发光 */
-  .now-page .now-footer{border-top-color:transparent !important;background:transparent !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;padding:0 clamp(24px,3vw,48px) 24px !important}
-  .now-page .now-footer__center{width:min(560px,60%) !important}
-  .now-page .now-progress__time{font-size:11px !important;color:var(--now-muted) !important;font-variant-numeric:tabular-nums !important}
-  .now-page .now-ctrl{color:var(--now-muted) !important;transition:color .18s ease,transform .18s ease !important}
-  .now-page .now-ctrl:hover{color:var(--text) !important;transform:scale(1.08) !important}
-  .now-page .now-ctrl--primary{
-    width:52px !important;height:52px !important;border-radius:50% !important;
-    background:#fff !important;color:#111 !important;
-    box-shadow:0 8px 24px rgba(0,0,0,.28) !important;
-  }
-  [data-theme=light] .now-page .now-ctrl--primary{box-shadow:0 0 0 1px rgba(var(--now-glow),.55),0 6px 18px rgba(0,0,0,.16) !important}
-  .now-page .now-ctrl--primary:hover{transform:scale(1.05) !important;color:#111 !important;background:#fff !important}
-  .now-page .now-ctrl--primary svg{color:#111 !important;fill:currentColor}
-  .now-page .now-range::-webkit-slider-runnable-track{height:3px !important;border-radius:3px !important}
-  .now-page .now-range::-webkit-slider-thumb{margin-top:-4.5px !important}
-  .now-page .now-range::-moz-range-track{height:3px !important}
-  .now-page .now-range::-moz-range-progress{height:3px !important}
-}`;
-
-/* 正在播放歌词垂直居中跟随 + 清理旧版残留标记 */
-const NOW_PLAYER_JS = `
-(function () {
-  function centerLyric() {
-    var box = document.querySelector('.now-page .now-lyrics');
-    if (!box) return;
-    var active = box.querySelector('.now-lyrics__line.is-active')
-              || box.querySelector('.now-lyrics__line.is-upcoming');
-    if (!active) return;
-    var br = box.getBoundingClientRect();
-    var ar = active.getBoundingClientRect();
-    if (!br.height || !ar.height) return;
-    var delta = (ar.top + ar.height / 2) - (br.top + br.height / 2);
-    if (Math.abs(delta) > 2) box.scrollTop += delta;
-  }
-  var t = setInterval(centerLyric, 400);
-  centerLyric();
-  setTimeout(function () { clearInterval(t); }, 30 * 60 * 1000);
-
-  // 「我的歌单」详情页：移除历史遗留的「播放本页」按钮，只保留「全部播放」。
-  // 点播放即播整个歌单，与其它详情页（播放全部）行为一致。
-  function stripPageOnlyPlay() {
-    var btns = document.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++) {
-      var label = (btns[i].textContent || '').trim();
-      if (label === '\u64ad\u653e\u672c\u9875') {
-        btns[i].style.setProperty('display', 'none', 'important');
-      }
-    }
-  }
-  stripPageOnlyPlay();
-  if (window.MutationObserver) {
-    var mo = new MutationObserver(function () { stripPageOnlyPlay(); });
-    mo.observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
-  var t2 = setInterval(stripPageOnlyPlay, 500);
-  setTimeout(function () { clearInterval(t2); }, 30 * 60 * 1000);
-})();
-`;
-
-function injectNowPageCss(html) {
-  if (!html || typeof html !== 'string') return html
-  const tag = `<style data-now-enhance="1">\n${NOW_PLAYER_CSS}\n</style>`
-  const withStyle = html.replace(/<\/head>/i, `  ${tag}\n  </head>`)
-  const script = `<script data-now-apple="1">\n${NOW_PLAYER_JS}\n</script>`
-  return withStyle.replace(/<\/body>/i, `  ${script}\n  </body>`)
-}
-
 async function renderIndexHtml(pathname) {
   const html = renderIndexHtmlSync(pathname)
   const token = matchShareToken(pathname)
-  if (!token) return injectNowPageCss(html)
+  if (!token) return html
   const data = await fetchShareMeta(token)
-  return injectNowPageCss(data ? injectShareMeta(html, pathname, data) : html)
+  return data ? injectShareMeta(html, pathname, data) : html
 }
 
 function replaceMeta(html, attr, key, value) {
@@ -869,12 +655,57 @@ function validateImageTarget(target) {
 // same-origin proxy. Restricted/corporate networks often block these hosts directly,
 // so the backend rewrites external play URLs to /_media?url=... and we fetch them here.
 // Matching is on the INITIAL target only; fetch(redirect:'follow') handles CDN hops.
-const MEDIA_PROXY_ALLOWED_HOSTS = [
+const DEFAULT_MEDIA_PROXY_ALLOWED_HOSTS = [
   'kuwo.cn',
   'tunefree.sayqz.com',
   'wx.music.tc.qq.com',
   'music.126.net',
+  '74520.xyz',
 ]
+const MEDIA_PROXY_ALLOWED_HOSTS = Array.from(
+  new Set([
+    ...DEFAULT_MEDIA_PROXY_ALLOWED_HOSTS,
+    ...(process.env.MEDIA_PROXY_ALLOWED_HOSTS || '')
+      .split(',')
+      .map((item) => item.trim().toLowerCase())
+      .filter(Boolean),
+  ]),
+)
+
+const AUDIO_FORMAT_MIME_TYPES = {
+  flac: 'audio/flac',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  mp4: 'audio/mp4',
+  aac: 'audio/aac',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  opus: 'audio/ogg',
+  wav: 'audio/wav',
+  webm: 'audio/webm',
+}
+
+function inferMediaContentType(target, upstreamContentType) {
+  const normalized = (upstreamContentType || '').split(';')[0].trim().toLowerCase()
+  if (normalized && normalized !== 'application/octet-stream' && normalized !== 'binary/octet-stream') {
+    return upstreamContentType
+  }
+  const formatParam = (target.searchParams.get('format') || '').trim().toLowerCase()
+  if (formatParam && AUDIO_FORMAT_MIME_TYPES[formatParam]) {
+    return AUDIO_FORMAT_MIME_TYPES[formatParam]
+  }
+  const extMatch = /\.([a-z0-9]{2,5})$/i.exec(target.pathname)
+  const ext = extMatch ? extMatch[1].toLowerCase() : ''
+  if (ext && AUDIO_FORMAT_MIME_TYPES[ext]) {
+    return AUDIO_FORMAT_MIME_TYPES[ext]
+  }
+  return upstreamContentType || 'application/octet-stream'
+}
+
+function normalizeInlineDisposition(disposition) {
+  if (!disposition) return ''
+  return disposition.replace(/^\s*attachment\b/i, 'inline')
+}
 
 function validateMediaTarget(target) {
   if (!['http:', 'https:'].includes(target.protocol)) {
@@ -1142,33 +973,45 @@ async function handleCachedMediaProxy(req, res, incomingUrl) {
       return null
     }
 
-    const contentType = upstream.headers.get('content-type') || 'application/octet-stream'
+    const contentType = inferMediaContentType(target, upstream.headers.get('content-type'))
     const etag = upstream.headers.get('etag') || ''
     const lastModified = upstream.headers.get('last-modified') || ''
-    const disposition = upstream.headers.get('content-disposition') || ''
+    const disposition = normalizeInlineDisposition(upstream.headers.get('content-disposition') || '')
     const contentRange = upstream.headers.get('content-range') || ''
     // Full body expected; if upstream forced a partial 206, we can't cache it.
     const contentLength = Number(upstream.headers.get('content-length') || 0)
     const forcedPartial = upstream.status === 206 && /(?:^|\s)\d+\s*-\s*\d+\s*\//.test(contentRange) && !/^\s*bytes\s+0\s*-/.test(contentRange)
 
     if (!upstream.body || forcedPartial || contentLength <= 0) {
-      // Fallback: transparent stream (no cache), preserving client Range.
-      const rangeHeaders = new Headers()
-      for (const name of mediaRequestHeaders) {
-        const value = req.headers[name]
-        if (typeof value === 'string') rangeHeaders.set(name, value)
+      // Fallback: transparent stream (no cache), preserving client Range when present.
+      const hasClientRange = typeof req.headers['range'] === 'string' && req.headers['range'].trim() !== ''
+      let passthrough = upstream
+      if (hasClientRange || req.method === 'HEAD') {
+        try { await upstream.body?.cancel() } catch {}
+        const rangeHeaders = new Headers()
+        for (const name of mediaRequestHeaders) {
+          const value = req.headers[name]
+          if (typeof value === 'string') rangeHeaders.set(name, value)
+        }
+        try {
+          passthrough = await fetch(target, { method: req.method, headers: rangeHeaders, redirect: 'follow' })
+        } catch (error) {
+          console.error('Media passthrough failed:', error?.message || error)
+          if (!res.headersSent) sendJson(res, 502, { message: 'Failed to fetch upstream media.' })
+          return null
+        }
       }
-      let passthrough
-      try {
-        passthrough = await fetch(target, { method: req.method, headers: rangeHeaders, redirect: 'follow' })
-      } catch (error) {
-        console.error('Media passthrough failed:', error?.message || error)
-        if (!res.headersSent) sendJson(res, 502, { message: 'Failed to fetch upstream media.' })
-        return null
-      }
+      const passthroughType = inferMediaContentType(target, passthrough.headers.get('content-type'))
+      const passthroughDisp = normalizeInlineDisposition(passthrough.headers.get('content-disposition') || '')
+      const extraHeaders = [
+        ['Content-Type', passthroughType],
+        ['X-Media-Proxy', 'ecs'],
+        ['X-Media-Cache', 'MISS'],
+      ]
+      if (passthroughDisp) extraHeaders.push(['Content-Disposition', passthroughDisp])
       await sendFetchResponse(res, passthrough, {
         copyHeaders: mediaResponseHeaders,
-        extraHeaders: [['X-Media-Proxy', 'ecs'], ['X-Media-Cache', 'MISS']],
+        extraHeaders,
         headOnly: req.method === 'HEAD',
       })
       return null
@@ -1431,6 +1274,10 @@ async function sendFetchResponse(res, upstream, options = {}) {
   }
 
   for (const [name, value] of options.extraHeaders || []) {
+    const lower = name.toLowerCase()
+    for (const existing of Object.keys(responseHeaders)) {
+      if (existing.toLowerCase() === lower) delete responseHeaders[existing]
+    }
     responseHeaders[name] = value
   }
 
@@ -1441,10 +1288,19 @@ async function sendFetchResponse(res, upstream, options = {}) {
     return
   }
 
-  for await (const chunk of upstream.body) {
-    res.write(chunk)
+  try {
+    for await (const chunk of upstream.body) {
+      if (res.destroyed || res.writableEnded) {
+        try { await upstream.body.cancel() } catch {}
+        return
+      }
+      res.write(chunk)
+    }
+  } catch (error) {
+    if (!res.destroyed && !res.writableEnded) res.destroy(error)
+    return
   }
-  res.end()
+  if (!res.writableEnded && !res.destroyed) res.end()
 }
 
 function sendJson(res, status, body) {

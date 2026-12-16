@@ -50,6 +50,7 @@ function AccountControl({ openSignal = 0 }: { openSignal?: number }) {
   const run = useCallback(async (
     operation: (signal: AbortSignal) => Promise<QishuiAccountView>,
     apply: (view: QishuiAccountView) => void,
+    notify = false,
   ) => {
     cancel()
     const current = version.current
@@ -61,7 +62,7 @@ function AccountControl({ openSignal = 0 }: { openSignal?: number }) {
       const value = await operation(request.signal)
       if (current === version.current && !request.signal.aborted) {
         apply(value)
-        if (['bound','unbound','confirmed'].includes(value.status)) window.dispatchEvent(new Event('qishui-account-changed'))
+        if (notify && ['bound','unbound','confirmed'].includes(value.status)) window.dispatchEvent(new Event('qishui-account-changed'))
       }
     } catch (cause) {
       if (current === version.current && !request.signal.aborted) setError(accountError(cause))
@@ -77,7 +78,7 @@ function AccountControl({ openSignal = 0 }: { openSignal?: number }) {
     if (!open) return
     setAccount(null)
     setSession(null)
-    void run(getQishuiAccount, setAccount)
+    void run(getQishuiAccount, setAccount, false)
     return cancel
   }, [cancel, open, run])
 
@@ -92,7 +93,7 @@ function AccountControl({ openSignal = 0 }: { openSignal?: number }) {
       void run(signal => pollQishuiQr(id, signal), value => {
         setSession(previous => ({ ...previous, ...value }))
         if (value.status === 'confirmed') setAccount({ ...value, status: 'bound' })
-      })
+      }, true)
     }, Math.max(2, session.pollIntervalSeconds || 2) * 1000)
     return () => window.clearTimeout(timer)
   }, [busy, error, open, run, session])
@@ -133,14 +134,14 @@ function AccountControl({ openSignal = 0 }: { openSignal?: number }) {
           {account?.bound && <>
             <Button disabled={busy} onClick={() => {
               setSession(null)
-              void run(refreshQishuiAccount, setAccount)
+              void run(refreshQishuiAccount, setAccount, true)
             }}>刷新授权</Button>
             <Button danger disabled={busy} onClick={() => {
               setSession(null)
               void run(async signal => {
                 await deleteQishuiAccount(signal)
                 return { bound: false, status: 'unbound' }
-              }, setAccount)
+              }, setAccount, true)
             }}>解除绑定</Button>
           </>}
         </Space>

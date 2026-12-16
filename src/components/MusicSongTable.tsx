@@ -178,26 +178,21 @@ function MusicSongTable({
                   >
                     {displayTitle(name)}
                   </div>
-                  <Typography.Text type="secondary" style={{ fontSize: 13, opacity: 0.8 }}>
-                    {row.album ? (
-                      <>
-                        {' · '}
-                        <button
-                          type="button"
-                          className="music-inline-link"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            if (row.albumId) navigate(`/music/album/${row.source}/${encodeURIComponent(row.albumId)}`)
-                            else onSearchAlbum?.(row.album || '', row.source)
-                          }}
-                        >
-                          {row.album}
-                        </button>
-                      </>
-                    ) : (
-                      ''
-                    )}
-                  </Typography.Text>
+                  {row.album ? (
+                    <Typography.Text type="secondary" style={{ fontSize: 13, opacity: 0.8 }}>
+                      <button
+                        type="button"
+                        className="music-inline-link"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          if (row.albumId) navigate(`/music/album/${row.source}/${encodeURIComponent(row.albumId)}`)
+                          else onSearchAlbum?.(row.album || '', row.source)
+                        }}
+                      >
+                        {row.album}
+                      </button>
+                    </Typography.Text>
+                  ) : null}
                 </div>
               </Space>
             ),

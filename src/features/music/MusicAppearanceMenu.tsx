@@ -1,16 +1,16 @@
 import { Popover } from 'antd'
-import { Palette } from 'lucide-react'
+import { SlidersHorizontal } from 'lucide-react'
 import { useMusicAppearance } from '../../utils/musicAppearance'
 
-/** 音乐页外观入口：液体背景 / 动效开关。播放页主题跟随全站亮暗。 */
+/** 音乐页外观入口：仅保留有效的宋式界面动效开关。 */
 export default function MusicAppearanceMenu() {
   const appearance = useMusicAppearance()
 
   const content = (
     <div className="music-appearance">
       <div className="music-appearance__head">
-        <strong>外观设置</strong>
-        <span>仅作用于音乐页</span>
+        <strong>界面偏好</strong>
+        <span>宋式素笺 · 仅作用于音乐页</span>
       </div>
 
       <div className="music-appearance__group">
@@ -18,28 +18,12 @@ export default function MusicAppearanceMenu() {
         <button
           type="button"
           className="music-appearance__row"
-          onClick={() => appearance.setLiquid(!appearance.liquid)}
-          aria-pressed={appearance.liquid}
-        >
-          <span>
-            <b>液体背景</b>
-            <em>随当前封面主色缓慢流动</em>
-          </span>
-          <i
-            className={`music-appearance__switch${
-              appearance.liquid ? ' is-on' : ''
-            }`}
-          />
-        </button>
-        <button
-          type="button"
-          className="music-appearance__row"
           onClick={() => appearance.setMotion(!appearance.motion)}
           aria-pressed={appearance.motion}
         >
           <span>
-            <b>漂移动画</b>
-            <em>关闭后保留静态色斑与全部功能</em>
+            <b>界面动效</b>
+            <em>封面呼吸、切歌过渡与控件微动效</em>
           </span>
           <i
             className={`music-appearance__switch${
@@ -50,7 +34,7 @@ export default function MusicAppearanceMenu() {
       </div>
 
       <p className="music-appearance__foot">
-        设置保存在本机浏览器。系统开启「减少动态效果」时会自动降级为静态。
+        设置保存在本机浏览器；系统开启「减少动态效果」时会自动降级为静态。
       </p>
     </div>
   )
@@ -65,10 +49,10 @@ export default function MusicAppearanceMenu() {
       <button
         type="button"
         className="music-studio-icon"
-        aria-label="外观设置"
-        title="外观设置"
+        aria-label="界面偏好"
+        title="界面偏好"
       >
-        <Palette size={19} />
+        <SlidersHorizontal size={18} />
       </button>
     </Popover>
   )

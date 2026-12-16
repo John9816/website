@@ -8,7 +8,7 @@ import {
   type TouchEvent,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Popover } from 'antd'
+import { ConfigProvider, Popover } from 'antd'
 import {
   AudioLines,
   ChevronDown,
@@ -19,26 +19,25 @@ import {
   Play,
   Repeat,
   Repeat1,
-  Moon,
   Shuffle,
   SkipBack,
-  Sun,
   SkipForward,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react'
 import { sourceLabel } from './sources'
+import { MUSIC_SONG_ANTD_THEME } from './musicSongTheme'
 import type { MusicQuality, SongSearchItem } from '../../types'
 import { useMusicPlayer, type PlayMode } from '../../context/MusicPlayerContext'
-import { useTheme } from '../../context/ThemeContext'
+import { useMusicAppearance } from '../../utils/musicAppearance'
 import MusicCover from '../../components/MusicCover'
 import MusicLyricText from '../../components/MusicLyricText'
 import MusicLyricsSettings from '../../components/MusicLyricsSettings'
 import { useMusicFavorites } from '../../hooks/useMusicFavorites'
 import { formatDuration } from '../../utils/musicPlayer'
 import '../../styles/now-playing.css'
-// Apple Music 风独立深色皮肤：排在 now-playing 之后覆盖。
+// 宋式素笺浅色视觉层：排在 now-playing 之后统一覆盖。
 import '../../styles/apple-music.css'
 import '../../styles/music-song.css'
 
@@ -63,15 +62,20 @@ function getPlayModeMeta(mode: PlayMode) {
 export default function NowPlayingPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const theme = useTheme()
+  const appearance = useMusicAppearance()
 
   const [qualityOpen, setQualityOpen] = useState(false)
+  const [mobileQualityOpen, setMobileQualityOpen] = useState(false)
   const [queueOpen, setQueueOpen] = useState(false)
   const [mobileTab, setMobileTab] = useState<'cover' | 'lyrics'>('lyrics')
   const [progressHover, setProgressHover] = useState<{ ratio: number; time: number } | null>(null)
   const touchStartXRef = useRef<number | null>(null)
   const lyricScrollRef = useRef<HTMLDivElement | null>(null)
   const currentTimeRef = useRef(0)
+
+  useEffect(() => {
+    document.documentElement.dataset.musicMotion = appearance.motion ? 'on' : 'off'
+  }, [appearance.motion])
 
   const {
     current,
@@ -172,6 +176,7 @@ export default function NowPlayingPage() {
   // Lock the page behind the player and wire global shortcuts. The bar itself is
   // unmounted on this route, so these handlers are the only ones active here.
   useEffect(() => {
+    if (!current) return
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
 
@@ -206,6 +211,7 @@ export default function NowPlayingPage() {
         if (hasVisibleOverlay) {
           setQueueOpen(false)
           setQualityOpen(false)
+          setMobileQualityOpen(false)
           return
         }
         close()
@@ -256,6 +262,7 @@ export default function NowPlayingPage() {
     }
   }, [
     close,
+    current,
     duration,
     muted,
     seekToTime,
@@ -266,10 +273,12 @@ export default function NowPlayingPage() {
   ])
 
   // Keep the active lyric line centred without restarting the smooth scroll on
-  // every timeupdate. Only the intro falls back to the first line.
+  // every timeupdate. Only skip when the lyrics panel is hidden on compact screens.
   useEffect(() => {
     const container = lyricScrollRef.current
-    if (!container || mobileTab === 'cover') return
+    if (!container) return
+    const compactViewport = typeof window !== 'undefined' && window.innerWidth <= 860
+    if (compactViewport && mobileTab === 'cover') return
 
     const centerLine = (line: HTMLElement) => {
       const containerRect = container.getBoundingClientRect()
@@ -295,7 +304,20 @@ export default function NowPlayingPage() {
     if (activeLine) centerLine(activeLine)
   }, [activeLrcIndex, lrcLines, mobileTab])
 
-  if (!current) return <div className="now-page now-page--empty"><h1>正在播放</h1><p>尚未选择歌曲</p><button type="button" onClick={() => navigate('/music')}>去选一首歌</button></div>
+  if (!current) {
+    return (
+      <ConfigProvider theme={MUSIC_SONG_ANTD_THEME}>
+        <div className="now-page now-page--empty">
+          <span className="now-page__empty-seal" aria-hidden="true">听</span>
+          <h1>正在播放</h1>
+          <p>此刻尚未选曲，回到乐卷中挑一首喜欢的歌吧。</p>
+          <button type="button" className="now-page__empty-btn" onClick={() => navigate('/music')}>
+            去选一首歌
+          </button>
+        </div>
+      </ConfigProvider>
+    )
+  }
 
   const progressPct = duration ? Math.min(100, (currentTime / duration) * 100) : 0
   const volumePct = muted ? 0 : volume * 100
@@ -328,6 +350,7 @@ export default function NowPlayingPage() {
           onClick={() => {
             if (preferredQuality !== item.value) switchQuality(item.value)
             setQualityOpen(false)
+            setMobileQualityOpen(false)
           }}
         >
           <span>{item.label}</span>
@@ -549,6 +572,7 @@ export default function NowPlayingPage() {
   }
 
   return (
+    <ConfigProvider theme={MUSIC_SONG_ANTD_THEME}>
     <div
       className="now-page"
       role="dialog"
@@ -570,6 +594,44 @@ export default function NowPlayingPage() {
             <ChevronDown size={19} />
             <span>收起</span>
           </button>
+
+          <div className="now-topbar__center">
+            <span className="now-topbar__eyebrow">正在播放</span>
+            <span className="now-topbar__source">
+              {sourceLabel(current.actualSource || current.source)} · {current.actualQuality || current.requestedQuality}
+            </span>
+          </div>
+
+          <div className="now-topbar__right">
+            <Popover
+              trigger="click"
+              placement="bottomRight"
+              overlayClassName="now-popover"
+              content={qualityMenu}
+              open={mobileQualityOpen}
+              onOpenChange={setMobileQualityOpen}
+            >
+              <button
+                type="button"
+                className={`now-topbar__btn now-topbar__btn--compact${mobileQualityOpen ? ' is-active' : ''}`}
+                aria-label={`音质切换，当前 ${current.actualQuality || preferredQuality}`}
+                title={`音质 · ${current.actualQuality || preferredQuality}`}
+              >
+                <AudioLines size={16} />
+                <span>{current.actualQuality || preferredQuality}</span>
+              </button>
+            </Popover>
+            <button
+              type="button"
+              className={`now-topbar__btn now-topbar__btn--icon now-topbar__btn--compact${isCurrentFavorite ? ' is-active' : ''}`}
+              disabled={!currentRow || isFavoriteLoading}
+              onClick={toggleCurrentFavorite}
+              aria-label={isCurrentFavorite ? '取消喜欢当前歌曲' : '喜欢当前歌曲'}
+              title={isCurrentFavorite ? '取消喜欢' : '喜欢'}
+            >
+              <Heart size={16} fill={isCurrentFavorite ? 'currentColor' : 'none'} />
+            </button>
+          </div>
         </header>
 
         <div className="now-mobile-tabs" role="tablist" aria-label="播放页视图">
@@ -685,29 +747,21 @@ export default function NowPlayingPage() {
             >
               <button
                 type="button"
-                className={`now-ctrl${qualityOpen ? ' is-active' : ''}`}
+                className={`now-ctrl now-ctrl--quality${qualityOpen ? ' is-active' : ''}`}
                 aria-label={`音质切换，当前 ${current.actualQuality || preferredQuality}`}
                 title={`音质 · ${current.actualQuality || preferredQuality}`}
               >
-                <AudioLines size={17} />
+                <AudioLines size={16} />
+                <span>{current.actualQuality || preferredQuality}</span>
               </button>
             </Popover>
-            <button
-              type="button"
-              className="now-ctrl"
-              onClick={theme.toggle}
-              aria-label={theme.mode === 'dark' ? '切换到白天模式' : '切换到黑夜模式'}
-              title={theme.mode === 'dark' ? '白天模式' : '黑夜模式'}
-            >
-              {theme.mode === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-            </button>
             <button
               type="button"
               className={`now-ctrl${isCurrentFavorite ? ' is-active' : ''}`}
               disabled={!currentRow || isFavoriteLoading}
               onClick={toggleCurrentFavorite}
               aria-label={isCurrentFavorite ? '取消喜欢当前歌曲' : '喜欢当前歌曲'}
-              title="喜欢"
+              title={isCurrentFavorite ? '取消喜欢' : '喜欢'}
             >
               <Heart size={17} fill={isCurrentFavorite ? 'currentColor' : 'none'} />
             </button>
@@ -760,5 +814,6 @@ export default function NowPlayingPage() {
         </div>
       )}
     </div>
+    </ConfigProvider>
   )
 }

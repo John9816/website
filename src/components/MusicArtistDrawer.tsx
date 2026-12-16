@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import { Alert, Button, Drawer, Empty, Pagination, Segmented, Spin } from 'antd'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, Button, ConfigProvider, Drawer, Empty, Pagination, Segmented, Spin } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { musicArtistDetail, musicArtistWorks, musicSearch } from '../api/music'
 import { useMusicBrowse } from '../context/MusicPlayerContext'
 import { useAuth } from '../context/AuthContext'
-import type { ArtistDetailView, ArtistWorksView } from '../types'
+import { MUSIC_SONG_ANTD_THEME } from '../features/music/musicSongTheme'
+import type { ArtistDetailView, ArtistWorksView, SongSearchItem } from '../types'
 import MusicCover from './MusicCover'
 import MusicSongTable from './MusicSongTable'
 import { sourceLabel } from '../features/music/sources'
@@ -14,7 +15,8 @@ export default function MusicArtistDrawer() {
   const [tab,setTab]=useState<'song'|'album'>('song'), [page,setPage]=useState(1), [retry,setRetry]=useState(0)
   const [detail,setDetail]=useState<ArtistDetailView|null>(null), [works,setWorks]=useState<ArtistWorksView|null>(null)
   const [loading,setLoading]=useState(false), [playingAll,setPlayingAll]=useState(false), [error,setError]=useState('')
-  useEffect(()=>{setTab('song');setPage(1);setDetail(null);setWorks(null)},[target])
+  const playAllVersionRef = useRef(0)
+  useEffect(()=>{playAllVersionRef.current += 1; setPlayingAll(false); setTab('song');setPage(1);setDetail(null);setWorks(null)},[target])
   useEffect(()=>{
     if(!target || !token)return
     let cancelled=false;setLoading(true);setError('');setWorks(null)
@@ -27,15 +29,17 @@ export default function MusicArtistDrawer() {
     return()=>{cancelled=true}
   },[target,tab,page,retry,token])
 
-  // 播放全部：分页循环拉取该歌手全部歌曲，一次性加入播放队列（不再只播当前页）。
+  // 播放全部：分页循环拉取该歌手全部歌曲，一次性加入播放队列（关闭或切换歌手时自动取消）。
   const handlePlayAll=async()=>{
     if(!target || !works?.songs?.length)return
+    const runVersion = ++playAllVersionRef.current
     setPlayingAll(true)
     try{
-      const size=30;const all:any[]=[]
+      const size=30;const all:SongSearchItem[]=[]
       let knownTotal:number=typeof works.total==='number'?works.total:works.songs.length
       for(let p=1;p<=1000;p++){
-        let songs:any[]=[];let pageTotal:any=null
+        if(runVersion !== playAllVersionRef.current) return
+        let songs:SongSearchItem[]=[];let pageTotal:number|null|undefined=null
         if(!target.id){
           const result=await musicSearch(target.source,target.name,p,size,'song')
           songs=result.list || [];pageTotal=result.total
@@ -43,21 +47,22 @@ export default function MusicArtistDrawer() {
           const result=await musicArtistWorks(target.source,target.id,'song',p,size)
           songs=result.songs || [];pageTotal=result.total
         }
+        if(runVersion !== playAllVersionRef.current) return
         if(!songs.length)break
         all.push(...songs)
         if(typeof pageTotal==='number')knownTotal=pageTotal
         if(all.length>=knownTotal || songs.length<size)break
       }
-      if(!all.length)return
+      if(runVersion !== playAllVersionRef.current || !all.length)return
       await playPlaylist(all)
-    }catch(e:any){
-      setError(e?.message || '播放全部失败')
+    }catch(e:unknown){
+      if(runVersion === playAllVersionRef.current) setError((e as Error)?.message || '播放全部失败')
     }finally{
-      setPlayingAll(false)
+      if(runVersion === playAllVersionRef.current) setPlayingAll(false)
     }
   }
 
-  return <Drawer open={!!target} onClose={closeArtist} width="min(900px, 100vw)" title="歌手作品" className="music-studio-overlay" destroyOnHidden>
+  return <ConfigProvider theme={MUSIC_SONG_ANTD_THEME}><Drawer open={!!target} onClose={closeArtist} width="min(900px, 100vw)" title="歌手作品" className="music-studio-overlay" destroyOnHidden>
     {target && <div className="music-artist-profile">
       <MusicCover src={detail?.coverUrl} size={88} rounded={44}/><div><small>{sourceLabel(target.source)}</small><h2>{detail?.name || target.name || '歌手'}</h2><p>{detail?.songCount != null ? `${detail.songCount} 首歌曲` : '探索歌曲与专辑'}{detail?.albumCount != null ? ` · ${detail.albumCount} 张专辑` : ''}</p></div>
     </div>}
@@ -67,9 +72,9 @@ export default function MusicArtistDrawer() {
       {tab==='song' && <Button disabled={!works?.songs.length || playingAll} loading={playingAll} onClick={()=>void handlePlayAll()}>播放全部</Button>}
     </div>
     {error && <Alert type="warning" message={error} action={<Button onClick={()=>setRetry(n=>n+1)}>重试</Button>}/>}
-    {tab==='song' ? <MusicSongTable songs={works?.songs || []} loading={loading} emptyText="暂无歌曲" page={page} pageSize={30} total={works?.total} onPageChange={setPage}/> : <>
+    {tab==='song' ? <MusicSongTable songs={works?.songs || []} loading={loading} emptyText="暂无歌曲" page={page} pageSize={30} total={works?.total} onPageChange={setPage} onSearchAlbum={(album, source) => { closeArtist(); navigate(`/music?view=search&type=album&source=${source}&keyword=${encodeURIComponent(album)}`) }}/> : <>
       {loading ? <Spin/> : works?.albums?.length ? <div className="music-artist-albums">{works.albums.map(album=><button type="button" key={album.id} onClick={()=>{closeArtist();navigate(`/music/album/${target?.source}/${encodeURIComponent(album.id)}`)}}><MusicCover src={album.coverUrl} size={96} rounded={12}/><strong>{album.name}</strong><small>{album.publishTime || '专辑'}</small></button>)}</div> : <Empty description="暂无专辑"/>}
       {!!works?.albums?.length && <Pagination current={page} pageSize={30} total={works.total ?? (page-1)*30+works.albums.length+(works.albums.length===30?1:0)} onChange={setPage} showSizeChanger={false}/>}
     </>}
-  </Drawer>
+  </Drawer></ConfigProvider>
 }

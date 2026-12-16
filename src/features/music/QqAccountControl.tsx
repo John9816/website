@@ -49,6 +49,7 @@ function AccountControl({ openSignal = 0 }: { openSignal?: number }) {
   const run = useCallback(async (
     operation: (signal: AbortSignal) => Promise<QqAccountView>,
     apply: (view: QqAccountView) => void,
+    notify = false,
   ) => {
     cancel()
     const current = version.current
@@ -60,7 +61,7 @@ function AccountControl({ openSignal = 0 }: { openSignal?: number }) {
       const value = await operation(request.signal)
       if (current === version.current && !request.signal.aborted) {
         apply(value)
-        if (['bound', 'unbound', 'confirmed'].includes(value.status))
+        if (notify && ['bound', 'unbound', 'confirmed'].includes(value.status))
           window.dispatchEvent(new Event('qq-account-changed'))
       }
     } catch (cause) {
@@ -77,7 +78,7 @@ function AccountControl({ openSignal = 0 }: { openSignal?: number }) {
     if (!open) return
     setAccount(null)
     setSession(null)
-    void run(getQqAccount, setAccount)
+    void run(getQqAccount, setAccount, false)
     return cancel
   }, [cancel, open, run])
 
@@ -92,7 +93,7 @@ function AccountControl({ openSignal = 0 }: { openSignal?: number }) {
       void run(signal => pollQqQr(id, signal), value => {
         setSession(previous => ({ ...previous, ...value }))
         if (value.status === 'confirmed') setAccount({ ...value, status: 'bound' })
-      })
+      }, true)
     }, Math.max(2, session.pollIntervalSeconds || 2) * 1000)
     return () => window.clearTimeout(timer)
   }, [busy, error, open, run, session])
@@ -132,14 +133,14 @@ function AccountControl({ openSignal = 0 }: { openSignal?: number }) {
           {account?.bound && <>
             <Button disabled={busy} onClick={() => {
               setSession(null)
-              void run(refreshQqAccount, setAccount)
+              void run(refreshQqAccount, setAccount, true)
             }}>刷新授权</Button>
             <Button danger disabled={busy} onClick={() => {
               setSession(null)
               void run(async signal => {
                 await deleteQqAccount(signal)
                 return { bound: false, status: 'unbound' as const }
-              }, setAccount)
+              }, setAccount, true)
             }}>解除绑定</Button>
           </>}
         </Space>

@@ -69,9 +69,10 @@ export default function MusicShareAction({ song }: Props) {
     setBusy(true)
 
     try {
-      const requestedQuality = song.availableQualities.includes(preferredQuality)
+      const qualities = song.availableQualities ?? []
+      const requestedQuality = qualities.includes(preferredQuality)
         ? preferredQuality
-        : song.availableQualities[0] || '320k'
+        : qualities[0] || '320k'
       const share = await createMusicShare({
         source: song.source,
         songId: song.id,

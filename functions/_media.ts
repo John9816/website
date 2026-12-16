@@ -1,4 +1,22 @@
-const ALLOWED_HOST_SUFFIX = '.kuwo.cn'
+const ALLOWED_HOSTS = [
+  'kuwo.cn',
+  'tunefree.sayqz.com',
+  'wx.music.tc.qq.com',
+  'music.126.net',
+  '74520.xyz',
+] as const
+const AUDIO_FORMAT_MIME_TYPES: Record<string, string> = {
+  flac: 'audio/flac',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  mp4: 'audio/mp4',
+  aac: 'audio/aac',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  opus: 'audio/ogg',
+  wav: 'audio/wav',
+  webm: 'audio/webm',
+}
 const FORWARDED_REQUEST_HEADERS = ['accept', 'if-range', 'range'] as const
 const FORWARDED_RESPONSE_HEADERS = [
   'accept-ranges',
@@ -17,7 +35,24 @@ type PagesContext = {
 
 function isAllowedTarget(target: URL) {
   const hostname = target.hostname.toLowerCase()
-  return hostname === 'kuwo.cn' || hostname.endsWith(ALLOWED_HOST_SUFFIX)
+  return ALLOWED_HOSTS.some((host) => hostname === host || hostname.endsWith('.' + host))
+}
+
+function inferContentType(target: URL, upstreamContentType: string | null) {
+  const normalized = (upstreamContentType || '').split(';')[0].trim().toLowerCase()
+  if (normalized && normalized !== 'application/octet-stream' && normalized !== 'binary/octet-stream') {
+    return upstreamContentType!
+  }
+  const formatParam = (target.searchParams.get('format') || '').trim().toLowerCase()
+  if (formatParam && AUDIO_FORMAT_MIME_TYPES[formatParam]) {
+    return AUDIO_FORMAT_MIME_TYPES[formatParam]
+  }
+  const extMatch = /\.([a-z0-9]{2,5})$/i.exec(target.pathname)
+  const ext = extMatch ? extMatch[1].toLowerCase() : ''
+  if (ext && AUDIO_FORMAT_MIME_TYPES[ext]) {
+    return AUDIO_FORMAT_MIME_TYPES[ext]
+  }
+  return upstreamContentType || 'application/octet-stream'
 }
 
 function json(status: number, body: Record<string, string>) {
@@ -77,9 +112,10 @@ async function proxy(request: Request, method: 'GET' | 'HEAD') {
 
   for (const name of FORWARDED_RESPONSE_HEADERS) {
     const value = upstream.headers.get(name)
-    if (value) headers.set(name, value)
+    if (value) headers.set(name, name === 'content-disposition' ? value.replace(/^\s*attachment\b/i, 'inline') : value)
   }
 
+  headers.set('Content-Type', inferContentType(target, upstream.headers.get('content-type')))
   headers.set('X-Media-Proxy', 'cloudflare-pages')
 
   return new Response(method === 'HEAD' ? null : upstream.body, {

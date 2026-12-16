@@ -77,6 +77,7 @@ export default function MusicPlayerBar({
     sec: number
   } | null>(null)
   const barWrapRef = useRef<HTMLDivElement | null>(null)
+  const currentTimeRef = useRef(0)
   const [dominantColor, setDominantColor] = useState<string | null>(null)
   const navigate = useNavigate()
 
@@ -108,6 +109,8 @@ export default function MusicPlayerBar({
     cyclePlayMode,
     toggleMuted,
   } = useMusicPlayer()
+
+  currentTimeRef.current = currentTime
 
   const getSeekPreview = useCallback(
     (clientX: number, element: HTMLDivElement) => {
@@ -231,12 +234,12 @@ export default function MusicPlayerBar({
         case 'ArrowLeft':
           if (!duration) return
           event.preventDefault()
-          seekToTime(currentTime - 5)
+          seekToTime(currentTimeRef.current - 5)
           break
         case 'ArrowRight':
           if (!duration) return
           event.preventDefault()
-          seekToTime(currentTime + 5)
+          seekToTime(currentTimeRef.current + 5)
           break
         case 'ArrowUp':
           event.preventDefault()
@@ -260,7 +263,6 @@ export default function MusicPlayerBar({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [
     current,
-    currentTime,
     duration,
     muted,
     seekToTime,
@@ -699,16 +701,6 @@ export default function MusicPlayerBar({
             </button>
             <button type="button" className="ctrl-btn music-player-bar__lyrics-btn" onClick={openFullPlayer} aria-label="查看歌词" title="歌词"><Captions size={17} /></button>
             {renderVolumeTrack('music-player-bar__volume-track')}
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={muted ? 0 : volume}
-              onChange={(event) => setVolume(Number(event.target.value))}
-              style={{ '--vol': `${volumePct}%` } as CSSProperties}
-              aria-label="音量"
-            />
           </div>
         </div>
       </div>

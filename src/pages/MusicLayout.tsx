@@ -1,8 +1,10 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
+import { ConfigProvider } from 'antd'
 import { Outlet } from 'react-router-dom'
 import { useMusicBrowse } from '../context/MusicPlayerContext'
 import AppShell from '../components/AppShell'
 import MusicWorkspace from '../features/music/MusicWorkspace'
+import { MUSIC_SONG_ANTD_THEME } from '../features/music/musicSongTheme'
 import MusicContextPanel, { type MusicContextTab } from '../components/MusicContextPanel'
 import { useMusicAppearance } from '../utils/musicAppearance'
 import '../styles/music.css'
@@ -10,7 +12,7 @@ import '../styles/music-promo.css'
 import '../styles/music-studio.css'
 import '../styles/music-liquid.css'
 import '../styles/music-v4.css'
-// 音乐视觉层最后加载，统一主站设计令牌与音乐组件排版。
+// 音乐视觉层最后加载，统一宋式素笺浅色与音乐组件排版。
 import '../styles/apple-music.css'
 import '../styles/music-scroll-layout.css'
 import '../styles/music-song.css'
@@ -27,8 +29,8 @@ export default function MusicLayout() {
   useEffect(() => {
     const root = document.documentElement
     root.dataset.musicMotion = appearance.motion ? 'on' : 'off'
-    root.dataset.musicLiquid = appearance.liquid ? 'on' : 'off'
-  }, [appearance.motion, appearance.liquid])
+    delete root.dataset.musicLiquid
+  }, [appearance.motion])
 
   const toggleQueue = () => {
     if (contextOpen && contextTab === 'queue') {
@@ -41,13 +43,15 @@ export default function MusicLayout() {
 
   return (
     <AppShell>
-      <div className={`music-page music-studio music-v4 music-scroll-layout${current ? ' has-current' : ''}${current && contextOpen ? ' has-context' : ''}`}>
-        <MusicWorkspace>
-          <main className={`music-body${current ? ' music-body--with-player' : ''}`} aria-label="音乐内容"><Outlet /></main>
-        </MusicWorkspace>
-        <MusicContextPanel open={contextOpen} tab={contextTab} onTabChange={setContextTab} onClose={() => setContextOpen(false)} />
-        <Suspense fallback={null}><MusicPlayerBar onToggleQueue={toggleQueue} queueOpen={contextOpen && contextTab === 'queue'} /></Suspense>
-      </div>
+      <ConfigProvider theme={MUSIC_SONG_ANTD_THEME}>
+        <div className={`music-page music-studio music-v4 music-scroll-layout${current ? ' has-current' : ''}${current && contextOpen ? ' has-context' : ''}`}>
+          <MusicWorkspace>
+            <main className={`music-body${current ? ' music-body--with-player' : ''}`} aria-label="音乐内容"><Outlet /></main>
+          </MusicWorkspace>
+          <MusicContextPanel open={contextOpen} tab={contextTab} onTabChange={setContextTab} onClose={() => setContextOpen(false)} />
+          <Suspense fallback={null}><MusicPlayerBar onToggleQueue={toggleQueue} queueOpen={contextOpen && contextTab === 'queue'} /></Suspense>
+        </div>
+      </ConfigProvider>
     </AppShell>
   )
 }

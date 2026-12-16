@@ -1,6 +1,179 @@
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import legacy from '@vitejs/plugin-legacy'
+
+const DEV_MEDIA_ALLOWED_HOSTS = [
+  'kuwo.cn',
+  'tunefree.sayqz.com',
+  'wx.music.tc.qq.com',
+  'music.126.net',
+  '74520.xyz',
+]
+
+const AUDIO_FORMAT_MIME_TYPES: Record<string, string> = {
+  flac: 'audio/flac',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  mp4: 'audio/mp4',
+  aac: 'audio/aac',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  opus: 'audio/ogg',
+  wav: 'audio/wav',
+  webm: 'audio/webm',
+}
+
+function inferDevMediaContentType(target: URL, upstreamContentType: string | null): string {
+  const normalized = (upstreamContentType || '').split(';')[0].trim().toLowerCase()
+  if (normalized && normalized !== 'application/octet-stream' && normalized !== 'binary/octet-stream') {
+    return upstreamContentType!
+  }
+  const formatParam = (target.searchParams.get('format') || '').trim().toLowerCase()
+  if (formatParam && AUDIO_FORMAT_MIME_TYPES[formatParam]) {
+    return AUDIO_FORMAT_MIME_TYPES[formatParam]
+  }
+  const extMatch = /\.([a-z0-9]{2,5})$/i.exec(target.pathname)
+  const ext = extMatch ? extMatch[1].toLowerCase() : ''
+  if (ext && AUDIO_FORMAT_MIME_TYPES[ext]) {
+    return AUDIO_FORMAT_MIME_TYPES[ext]
+  }
+  return upstreamContentType || 'application/octet-stream'
+}
+
+function devMediaProxyPlugin(extraAllowedHostsRaw?: string): Plugin {
+  const allowedHosts = Array.from(
+    new Set([
+      ...DEV_MEDIA_ALLOWED_HOSTS,
+      ...(extraAllowedHostsRaw || '')
+        .split(',')
+        .map((item) => item.trim().toLowerCase())
+        .filter(Boolean),
+    ]),
+  )
+  const forwardReqHeaders = ['accept', 'if-range', 'range'] as const
+  const forwardResHeaders = [
+    'accept-ranges',
+    'cache-control',
+    'content-length',
+    'content-range',
+    'etag',
+    'last-modified',
+  ] as const
+
+  return {
+    name: 'dev-media-proxy',
+    configureServer(server) {
+      server.middlewares.use('/_media', async (req, res) => {
+        const method = (req.method || 'GET').toUpperCase()
+        if (method !== 'GET' && method !== 'HEAD') {
+          res.statusCode = 405
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ message: 'Method not allowed.' }))
+          return
+        }
+
+        const parsed = new URL(req.url || '/', 'http://localhost')
+        const targetValue = parsed.searchParams.get('url')?.trim()
+        if (!targetValue) {
+          res.statusCode = 400
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ message: 'Missing `url` query parameter.' }))
+          return
+        }
+
+        let target: URL
+        try {
+          target = new URL(targetValue)
+        } catch {
+          res.statusCode = 400
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ message: 'Invalid target url.' }))
+          return
+        }
+
+        if (target.protocol !== 'http:' && target.protocol !== 'https:') {
+          res.statusCode = 400
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ message: 'Unsupported target protocol.' }))
+          return
+        }
+
+        const hostname = target.hostname.toLowerCase()
+        const allowed = allowedHosts.some((host) => hostname === host || hostname.endsWith('.' + host))
+        if (!allowed) {
+          res.statusCode = 403
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ message: `Target host is not allowed: ${hostname}` }))
+          return
+        }
+
+        const controller = new AbortController()
+        req.on('close', () => controller.abort())
+
+        const headers = new Headers()
+        for (const name of forwardReqHeaders) {
+          const val = req.headers[name]
+          if (typeof val === 'string' && val) headers.set(name, val)
+        }
+
+        let upstream: Response
+        try {
+          upstream = await fetch(target, {
+            method,
+            headers,
+            redirect: 'follow',
+            signal: controller.signal,
+          })
+        } catch (error) {
+          if (controller.signal.aborted || res.destroyed) return
+          console.error('[dev-media-proxy] upstream fetch failed:', error)
+          res.statusCode = 502
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ message: 'Failed to fetch upstream media.' }))
+          return
+        }
+
+        const responseHeaders: Record<string, string> = {
+          'Content-Type': inferDevMediaContentType(target, upstream.headers.get('content-type')),
+          'X-Media-Proxy': 'vite-dev',
+        }
+        for (const name of forwardResHeaders) {
+          const val = upstream.headers.get(name)
+          if (val) responseHeaders[name] = val
+        }
+        const disposition = upstream.headers.get('content-disposition')
+        if (disposition) {
+          responseHeaders['Content-Disposition'] = disposition.replace(/^\s*attachment\b/i, 'inline')
+        }
+
+        res.writeHead(upstream.status, responseHeaders)
+        if (method === 'HEAD' || !upstream.body) {
+          res.end()
+          return
+        }
+
+        try {
+          const reader = upstream.body.getReader()
+          while (true) {
+            const { done, value } = await reader.read()
+            if (done) break
+            if (res.destroyed || res.writableEnded) {
+              await reader.cancel().catch(() => {})
+              return
+            }
+            const chunk = Buffer.from(value.buffer, value.byteOffset, value.byteLength)
+            if (!res.write(chunk)) {
+              await new Promise<void>((resolve) => res.once('drain', resolve))
+            }
+          }
+          if (!res.writableEnded && !res.destroyed) res.end()
+        } catch {
+          if (!res.writableEnded && !res.destroyed) res.end()
+        }
+      })
+    },
+  }
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -8,6 +181,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [
+      devMediaProxyPlugin(env.MEDIA_PROXY_ALLOWED_HOSTS),
       react(),
       legacy({
         targets: ['Android >= 5', 'Chrome >= 39', 'iOS >= 10'],
