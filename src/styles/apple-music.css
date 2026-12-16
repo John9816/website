@@ -1748,3 +1748,14 @@ html[data-theme] .music-studio-overlay :is(.ant-drawer-content, .ant-drawer-head
     border-radius: 0;
   }
 }
+
+/* 宋式留白：主按钮调稳，避免翠绿跳脱 */
+html[data-theme] .music-page.music-v4 .ant-btn-primary {
+  background: #5f7a6e !important;
+  border-color: #5f7a6e !important;
+  box-shadow: none !important;
+}
+html[data-theme] .music-page.music-v4 .ant-btn-primary:hover {
+  background: #4f6a5f !important;
+  border-color: #4f6a5f !important;
+}
