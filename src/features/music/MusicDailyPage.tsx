@@ -100,10 +100,11 @@ export default function MusicDailyPage() {
   const navigate = useNavigate()
   const player = useMusicBrowse()
   const [songs, setSongs] = useState<SongSearchItem[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   const [source, setSource] = useState<DailySource>('qishui')
+  const [sourceCovers, setSourceCovers] = useState<Partial<Record<DailySource, string>>>({})
   const [history, setHistory] = useState<SongSearchItem[]>([])
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchKeyword, setSearchKeyword] = useState('')
@@ -166,6 +167,7 @@ export default function MusicDailyPage() {
           guessSeenRef.current = new Set(list.map(songKey))
         }
         setSongs(list)
+        setSourceCovers((previous) => ({ ...previous, [source]: list.find((song) => song.coverUrl)?.coverUrl }))
       })
       .catch((cause) => {
         if (controller.signal.aborted || session !== guessSessionRef.current) return
@@ -179,6 +181,19 @@ export default function MusicDailyPage() {
       })
     return () => controller.abort()
   }, [token, revision, source])
+
+  // 各来源独立读取封面，失败时使用封面占位。
+  useEffect(() => {
+    if (!token) { setSourceCovers({}); return }
+    const controller = new AbortController()
+    const loaders = [null, qqDiscovery(controller.signal), qqGuessLike(controller.signal, 2)]
+    SOURCE_OPTIONS.forEach(({ id }, index) => {
+      void loaders[index]?.then((data) => {
+        if (!controller.signal.aborted) setSourceCovers((previous) => ({ ...previous, [id]: data.list?.find((song) => song.coverUrl)?.coverUrl }))
+      }).catch(() => {})
+    })
+    return () => controller.abort()
+  }, [token])
 
   // 最近播放只作侧栏补充，失败时不影响推荐主链路。
   useEffect(() => {
@@ -438,7 +453,7 @@ export default function MusicDailyPage() {
       <nav className="daily-v5__sources" aria-label="推荐歌单来源">
         {SOURCE_OPTIONS.map(({ id, label, detail, Icon }) => (
           <button type="button" key={id} className={source === id ? 'is-active' : ''} onClick={() => source !== id && setSource(id)} aria-pressed={source === id}>
-            <span className="daily-v5__source-icon"><MusicCover src={songs[0]?.coverUrl} size={160} rounded={4} /><Icon size={20} /></span>
+            <span className="daily-v5__source-icon"><MusicCover src={sourceCovers[id]} size={160} rounded={4} /><Icon size={20} /></span>
             <span><strong>{label}</strong><small>{detail}</small></span>
             {id === 'qq-guess' ? <InfinityIcon className="daily-v5__source-tail" size={19} /> : <ChevronRight className="daily-v5__source-tail" size={16} />}
           </button>

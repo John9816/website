@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { sourceLabel } from '../features/music/sources'
-import { Empty, Pagination, Popover, Space, Table, Typography } from 'antd'
+import { Empty, Spin, Pagination, Popover, Space, Table, Typography } from 'antd'
 import type { TableColumnsType } from 'antd'
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Loader2, MoreHorizontal, Pause, Play } from 'lucide-react'
@@ -12,6 +12,7 @@ import type { SongSearchItem } from '../types'
 import { formatDuration } from '../utils/musicPlayer'
 
 type Props = {
+  unknownNumericTitles?: boolean
   songs: SongSearchItem[]
   loading: boolean
   emptyText: string
@@ -49,6 +50,7 @@ function splitArtistNames(artist: string) {
 
 function MusicSongTable({
   songs,
+  unknownNumericTitles = false,
   loading,
   emptyText,
   page,
@@ -60,6 +62,7 @@ function MusicSongTable({
   actionColumnWidth = 76,
   onSearchAlbum,
 }: Props) {
+  const displayTitle = useCallback((name: string) => unknownNumericTitles && /^\d+$/.test(name.trim()) ? '未知歌曲' : name, [unknownNumericTitles])
   const navigate = useNavigate()
   const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 700px)').matches)
   useEffect(() => {
@@ -132,8 +135,8 @@ function MusicSongTable({
   )
 
   const tableLocale = useMemo(
-    () => ({ emptyText: <Empty description={emptyText} /> }),
-    [emptyText],
+    () => ({ emptyText: loading ? null : <Empty description={emptyText} /> }),
+    [emptyText, loading],
   )
 
   const handleTableRow = useCallback((row: SongSearchItem) => ({
@@ -173,7 +176,7 @@ function MusicSongTable({
                       transition: 'color 0.3s ease',
                     }}
                   >
-                    {name}
+                    {displayTitle(name)}
                   </div>
                   <Typography.Text type="secondary" style={{ fontSize: 13, opacity: 0.8 }}>
                     {row.album ? (
@@ -232,7 +235,7 @@ function MusicSongTable({
             title: '时长',
             dataIndex: 'durationSec',
             width: 84,
-            render: (value?: number) => formatDuration(value),
+            render: (value?: number) => value && value > 0 ? formatDuration(value) : '--',
           },
           {
             title: '',
@@ -279,6 +282,7 @@ function MusicSongTable({
             ),
           },
         ], [
+          displayTitle,
           actionColumnWidth,
           handleRowActivate,
           isPlaying,
@@ -296,12 +300,12 @@ function MusicSongTable({
   return (
     <>
       {compact ? <div className="music-song-list-mobile" aria-busy={loading}>
-        {!songs.length ? <Empty description={loading?'正在加载…':emptyText}/> : songs.map((row,index) => <div className={`music-song-row${isPlayingRow(row)?' is-active':''}`} key={`${row.source}:${row.id}`} onClick={()=>handleRowActivate(row)}>
+        {!songs.length ? loading ? <div role="status"><Spin /> 正在加载…</div> : <Empty description={emptyText}/> : songs.map((row,index) => <div className={`music-song-row${isPlayingRow(row)?' is-active':''}`} key={`${row.source}:${row.id}`} onClick={()=>handleRowActivate(row)}>
           <MusicCover src={row.coverUrl} size={46} rounded={10}/>
-          <div className="music-song-row__copy"><button type="button" className="music-song-row__title" onClick={e=>{e.stopPropagation();handleRowActivate(row)}}>{row.name}</button><button type="button" className="music-song-row__artist" onClick={e=>{e.stopPropagation();openArtist(row.source,row.artistId,row.artist || '')}}>{row.artist || '未知歌手'}<span> · {sourceLabel(row.source).replace('（黑源）','')}</span></button></div>
+          <div className="music-song-row__copy"><button type="button" className="music-song-row__title" onClick={e=>{e.stopPropagation();handleRowActivate(row)}}>{displayTitle(row.name)}</button><button type="button" className="music-song-row__artist" onClick={e=>{e.stopPropagation();openArtist(row.source,row.artistId,row.artist || '')}}>{row.artist || '未知歌手'}<span> · {sourceLabel(row.source).replace('（黑源）','')}</span></button></div>
           <button type="button" className="music-studio-icon" aria-label={isPlayingRow(row)&&isPlaying?'暂停':'播放'} disabled={isLoadingRow(row)} onClick={e=>{e.stopPropagation();handleRowActivate(row)}}>{isLoadingRow(row)?<Loader2 size={19} className="ctrl-btn__spinner"/>:isPlayingRow(row)&&isPlaying?<Pause size={19}/>:<Play size={19}/>}</button>
           {renderActions && <div onClick={e=>e.stopPropagation()}><Popover trigger="click" placement="topRight" content={<div className="music-song-actions-popover" aria-label={`${row.name}操作`}><MusicQueueActions song={row}/>{renderActions(row)}</div>}><button type="button" className="music-studio-icon" aria-label={`更多操作：${row.name}`}><MoreHorizontal size={20}/></button></Popover></div>}
-          <span className="music-scroll-ledger__duration">{formatDuration(row.durationSec)}</span>
+          <span className="music-scroll-ledger__duration">{row.durationSec && row.durationSec > 0 ? formatDuration(row.durationSec) : '--'}</span>
           <span className="music-song-row__number">{(page-1)*pageSize+index+1}</span>
         </div>)}
       </div> : <Table<SongSearchItem>

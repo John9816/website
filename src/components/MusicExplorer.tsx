@@ -295,21 +295,21 @@ export default function MusicExplorer() {
   const [newSource, setNewSource] = useState<MusicSourceId>('qq')
   const [newSongsPage, setNewSongsPage] = useState(1)
   const [newSongsPageSize, setNewSongsPageSize] = useState(DEFAULT_PAGE_SIZE)
-  const [newSongsLoading, setNewSongsLoading] = useState(false)
+  const [newSongsLoading, setNewSongsLoading] = useState(true)
   const [newSongsDetail, setNewSongsDetail] = useState<ToplistDetailView | null>(null)
 
   const [historyPage, setHistoryPage] = useState(1)
   const [historyPageSize, setHistoryPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [historyItems, setHistoryItems] = useState<MusicHistoryItem[]>([])
   const [historyTotal, setHistoryTotal] = useState(0)
-  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyLoading, setHistoryLoading] = useState(true)
   const [historyDeletingId, setHistoryDeletingId] = useState<number | null>(null)
 
   const [favoritePage, setFavoritePage] = useState(1)
   const [favoritePageSize, setFavoritePageSize] = useState(DEFAULT_PAGE_SIZE)
   const [favoriteItems, setFavoriteItems] = useState<MusicFavoriteItem[]>([])
   const [favoriteTotal, setFavoriteTotal] = useState(0)
-  const [favoriteLoading, setFavoriteLoading] = useState(false)
+  const [favoriteLoading, setFavoriteLoading] = useState(true)
 
   const [myPlaylistsPage, setMyPlaylistsPage] = useState(1)
   const [myPlaylistsPageSize, setMyPlaylistsPageSize] = useState(DEFAULT_PAGE_SIZE)
@@ -322,7 +322,7 @@ export default function MusicExplorer() {
 
   const [libraryTab, setLibraryTab] = useState<'local' | 'qq'>('local')
   const [qqLikedSongs, setQqLikedSongs] = useState<SongSearchItem[]>([])
-  const [qqLikedLoading, setQqLikedLoading] = useState(false)
+  const [qqLikedLoading, setQqLikedLoading] = useState(true)
   const [qqPlaylists, setQqPlaylists] = useState<QqLibraryPlaylistView[]>([])
   const [qqPlaylistsLoading, setQqPlaylistsLoading] = useState(false)
   const [qqActivePlaylist, setQqActivePlaylist] = useState<QqLibraryPlaylistView | null>(null)
@@ -795,17 +795,23 @@ export default function MusicExplorer() {
       case 'my-playlists':
         return auth.token ? `已导入 · ${myPlaylistsTotal} 个歌单` : '登录后可导入'
       case 'new':
-        return `${sourceLabel(newSource)} · ${newSongsDetail?.list.length ?? 0} 首`
+        return newSongsLoading ? "正在加载新歌…" : `${sourceLabel(newSource)} · ${newSongsDetail?.list.length ?? 0} 首`
       case 'history':
-        return auth.token ? `最近播放 · ${historyTotal} 首` : '登录后开始记录'
+        return auth.token ? historyLoading ? "正在加载历史…" : `最近播放 · ${historyTotal} 首` : '登录后开始记录'
       case 'favorites':
-        return auth.token ? `已收藏 · ${favoriteTotal} 首` : '登录后可收藏'
+        return auth.token ? (libraryTab === 'qq' ? qqLikedLoading : favoriteLoading) ? "正在加载喜欢…" : `已收藏 · ${libraryTab === 'qq' ? qqLikedSongs.length : favoriteTotal} 首` : '登录后可收藏'
       case 'listen-rank':
         return '按真实播放时长排名 · 周榜 / 月榜'
     }
   }, [
     auth.token,
     favoriteTotal,
+    favoriteLoading,
+    qqLikedLoading,
+    qqLikedSongs.length,
+    libraryTab,
+    historyLoading,
+    newSongsLoading,
     historyTotal,
     activeSearchResultCount,
     lastKeyword,
@@ -1350,6 +1356,7 @@ export default function MusicExplorer() {
                   </div>
                   <MusicSongTable
                     songs={historySongs}
+                    unknownNumericTitles
                     loading={historyLoading}
                     emptyText="还没有播放历史，开始播放歌曲后这里会自动出现"
                     page={historyPage}
@@ -1376,7 +1383,7 @@ export default function MusicExplorer() {
               ) : (
                 <>
                   <div className="music-library-toolbar" style={{ justifyContent: 'space-between' }}>
-                    <Segmented
+                    <Segmented className="music-library-source"
                       value={libraryTab}
                       onChange={(value) => setLibraryTab(value as 'local' | 'qq')}
                       options={[

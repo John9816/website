@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Segmented } from 'antd'
+import { Segmented, Spin } from 'antd'
 import { Crown, Headphones, RefreshCw, TrendingUp, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { musicListeningRanking, myListeningTime } from '../../api/music'
@@ -53,8 +53,8 @@ function Avatar({ url }: { url?: string | null }) {
 }
 
 /** 我的听歌数据卡：累计 / 本周 / 本月 + 周榜月榜排名 */
-function MyListenCard({ mine, loggedIn }: { mine: MyListenTimeView | null; loggedIn: boolean }) {
-  if (!loggedIn || !mine) {
+function MyListenCard({ mine, loggedIn, loading }: { mine: MyListenTimeView | null; loggedIn: boolean; loading: boolean }) {
+  if (!loggedIn) {
     return (
       <div className="listen-rank__me-card listen-rank__me-card--guest">
         <UserRound size={20} />
@@ -62,6 +62,7 @@ function MyListenCard({ mine, loggedIn }: { mine: MyListenTimeView | null; logge
       </div>
     )
   }
+  if (!mine) return <div className="listen-rank__me-card" role="status">{loading && <Spin size="small" />}<span>{loading ? '正在加载我的听歌数据…' : '我的听歌数据暂时未能加载，请刷新重试'}</span></div>
   return (
     <section className="listen-rank__me-card" aria-label="我的听歌数据">
       <div className="listen-rank__me-head">
@@ -139,7 +140,7 @@ export default function ListenRankingPanel() {
 
   return (
     <div className="listen-rank">
-      <MyListenCard mine={mine} loggedIn={!!auth.token} />
+      <MyListenCard mine={mine} loggedIn={!!auth.token} loading={loading} />
 
       <div className="listen-rank__toolbar">
         <Segmented<Period>

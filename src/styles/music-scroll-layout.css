@@ -31,10 +31,10 @@ html[data-theme] .music-page.music-scroll-layout .daily-v5__header { justify-con
 html[data-theme] .music-page.music-scroll-layout .daily-v5__header > div:first-child { display: none; }
 .music-scroll-daily__composition { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 48px; align-items: start; }
 html[data-theme] .music-page.music-scroll-layout .daily-song-layout .daily-v5__stage {
-  display: flex; flex-direction: column; gap: 28px; padding: 28px; margin: 0; min-width: 0; border: 1px solid var(--border); border-radius: 0; position: sticky; top: 24px;
+  display: flex; flex-direction: column; gap: 20px; padding: 20px; margin: 0; min-width: 0; border: 1px solid var(--border); border-radius: 0; position: sticky; top: 24px;
 }
-html[data-theme] .music-page.music-scroll-layout .daily-song-art { width: 100%; padding: 28px 18px; min-height: 340px; background: var(--accent-soft); }
-html[data-theme] .music-page.music-scroll-layout .daily-song-art > :first-child { width: 100% !important; height: auto !important; aspect-ratio: 4 / 5; }
+html[data-theme] .music-page.music-scroll-layout .daily-song-art { width: 100%; box-sizing: border-box; padding: 12px; min-height: 0; background: var(--accent-soft); }
+html[data-theme] .music-page.music-scroll-layout .daily-song-art > :first-child { width: 100% !important; height: auto !important; aspect-ratio: 1; }
 html[data-theme] .music-page.music-scroll-layout .daily-song-art img { width: 100%; height: 100%; object-fit: cover; }
 html[data-theme] .music-page.music-scroll-layout .daily-v5__stage-copy { width: 100%; }
 html[data-theme] .music-page.music-scroll-layout .daily-song-layout .daily-v5__layout { display: block; margin: 0; min-width: 0; }
@@ -52,7 +52,7 @@ html[data-theme] .music-page.music-scroll-layout .daily-v5__sources {
 html[data-theme] .music-page.music-scroll-layout .daily-v5__sources > button {
   flex: 0 0 240px; display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding: 16px; scroll-snap-align: start; border-radius: 0;
 }
-html[data-theme] .music-page.music-scroll-layout .daily-v5__source-icon { width: 100%; height: 180px; position: relative; }
+html[data-theme] .music-page.music-scroll-layout .daily-v5__source-icon { width: 100%; height: 180px; flex: 0 0 180px; display: block; position: relative; overflow: hidden; }
 html[data-theme] .music-page.music-scroll-layout .daily-v5__source-icon > :first-child { width: 100% !important; height: 100% !important; }
 html[data-theme] .music-page.music-scroll-layout .daily-v5__source-icon > svg { position: absolute; bottom: 12px; right: 12px; }
 html[data-theme] .music-page.music-scroll-layout .daily-v5__source-tail { align-self: flex-end; }
@@ -202,4 +202,21 @@ html[data-theme] .music-page.music-scroll-layout :is(.daily-v5__track.is-current
   html[data-theme] .music-page.music-scroll-layout .music-studio-mobile-nav { z-index: 100; padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
   html[data-theme] .music-page.music-scroll-layout .music-player-bar-wrap { position: fixed; }
   html[data-theme] .music-page.music-scroll-layout .music-browser__content:has(> .music-auth-prompt:only-child) { padding-block: 16px; padding-bottom: calc(var(--music-player-safe-space, 0px) + 89px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* 长卷标题与封面各占完整一行，不沿用横排卡片的压缩和单行裁切。 */
+html[data-theme] .music-page.music-scroll-layout .daily-v5__sources > button > span:nth-child(2) { flex: 0 0 auto; display: grid; gap: 6px; }
+html[data-theme] .music-page.music-scroll-layout .daily-v5__sources strong { line-height: 1.6; white-space: normal; overflow: visible; }
+html[data-theme] .music-page.music-scroll-layout .daily-v5__sources small { display: block; line-height: 1.6; white-space: normal; }
+html[data-theme] .music-page.music-scroll-layout .roam-v4-group__head { padding-inline: 16px; }
+html[data-theme] .music-page.music-scroll-layout .roam-v4-scene__copy { min-width: 0; }
+html[data-theme] .music-page.music-scroll-layout .roam-v4-scene__copy :is(strong, small) { white-space: normal; overflow-wrap: anywhere; }
+html[data-theme] .music-page.music-scroll-layout .music-library-source .ant-segmented-item-selected {
+  background: var(--text); color: var(--panel); box-shadow: inset 0 -3px 0 #b03a2e;
+}
+html[data-theme] .music-page.music-scroll-layout .music-library-source .ant-segmented-thumb { background: var(--text); box-shadow: inset 0 -3px 0 #b03a2e; }
+html[data-theme] .music-page.music-scroll-layout .music-collection-card { position: relative; }
+html[data-theme] .music-page.music-scroll-layout .music-collection-card .lucide-heart {
+  position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; padding: 4px; box-sizing: content-box;
+  border-radius: 50%; background: var(--panel); color: #b03a2e;
 }

@@ -34,7 +34,7 @@ import { useMusicBrowse } from '../../context/MusicPlayerContext'
 import type { QishuiAccountView, QishuiFeedMode, SongSearchItem } from '../../types'
 import { coverUrlForSize, normalizeCoverUrl } from '../../utils/musicPlayer'
 import QishuiAccountControl from './QishuiAccountControl'
-import { AuroraSceneArt, formatClock, songKey, useSongActions } from './MusicHomeShared'
+import { formatClock, songKey, useSongActions } from './MusicHomeShared'
 
 /**
  * 音乐漫游 · v4
@@ -234,18 +234,6 @@ export default function MusicRoamingPage() {
             <span className="roam-v4-status__dot" />
             {active ? '正在漫游' : ready ? '已连接' : '等待连接'}
           </span>
-          {ready && !active ? (
-            <Button
-              type="primary"
-              className="roam-v4-head__start"
-              icon={<Play size={16} fill="currentColor" />}
-              loading={player.roamingBusy}
-              disabled={!modes.length}
-              onClick={start}
-            >
-              开始漫游
-            </Button>
-          ) : null}
           <QishuiAccountControl openSignal={connectSignal} />
           <button type="button" className="roam-v4-icon-btn" onClick={reload} disabled={loading} aria-label="刷新状态" title="刷新状态">
             <RefreshCw size={18} className={loading ? 'is-spinning' : ''} />
@@ -287,25 +275,6 @@ export default function MusicRoamingPage() {
         /* 状态二：已连接 —— 场景卡片墙 */
         <>
           <section className="roam-v4-scenes" aria-label="选择收听场景">
-            {modes.length ? (
-              <div className="ab-tuner" aria-label="场景调频">
-                <span className="ab-tuner__label"><Radio size={14} /> 调频</span>
-                <div className="ab-tuner__rail">
-                  {modes.map((item) => (
-                    <button
-                      type="button"
-                      key={item.id}
-                      className={`ab-tuner__chip${mode === item.id ? ' is-active' : ''}`}
-                      onClick={() => setMode(item.id)}
-                      aria-pressed={mode === item.id}
-                    >
-                      <AuroraSceneArt iconUrl={item.iconUrl} tone={sceneVisual(item).tone} seed={item.id} size={26} />
-                      <span>{item.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
             {groups.length ? groups.map((group) => (
               <div className="roam-v4-group" key={group.name}>
                 <div className="roam-v4-group__head">
