@@ -50,22 +50,25 @@ const ALL_QUALITIES: MusicQuality[] = ['128k', '320k', 'flac', 'flac24bit']
 type DailySource = 'qishui' | 'qq' | 'qq-guess'
 
 const GUESS_EXCLUDED_KEYWORDS = /助眠|催眠|脑波|睡眠|白噪音|入眠|失眠|减压|冥想|胎教/
+const GUESS_MIN_SONGS = 12
+const GUESS_MAX_EXTRA_BATCHES = 8
+const GUESS_EMPTY_RETRIES = 2
 
 function isGuessSongAllowed(song: SongSearchItem): boolean {
   return ![song.name, song.artist, song.album].some((value) => GUESS_EXCLUDED_KEYWORDS.test(value || ''))
 }
 
-/** 按首批原始首数补齐，最多额外请求三批；已加载歌曲和批内重复都不计入。 */
+/** 至少补到 12 首或首批原始首数，最多额外请求八批；已加载歌曲和批内重复都不计入。 */
 async function loadFilteredGuesses(signal: AbortSignal, rounds: number, seen: ReadonlySet<string> = new Set()) {
   const list: SongSearchItem[] = []
   const collected = new Set(seen)
-  let target = 0
-  for (let batch = 0; batch <= 3; batch += 1) {
+  let target = GUESS_MIN_SONGS
+  for (let batch = 0; batch <= GUESS_MAX_EXTRA_BATCHES; batch += 1) {
     if (signal.aborted) break
     const value = await qqGuessLike(signal, batch === 0 ? rounds : 1)
     if (signal.aborted) break
     const incoming = value.list || []
-    if (batch === 0) target = Math.max(incoming.length, 1)
+    if (batch === 0) target = Math.max(incoming.length, GUESS_MIN_SONGS)
     for (const song of incoming) {
       const key = songKey(song)
       if (!isGuessSongAllowed(song) || collected.has(key)) continue
@@ -76,6 +79,17 @@ async function loadFilteredGuesses(signal: AbortSignal, rounds: number, seen: Re
     if (list.length >= target) break
   }
   return { list }
+}
+
+/** 切入时仅对空结果重试两次；不通过状态更新触发新一轮请求。 */
+async function loadInitialGuesses(signal: AbortSignal) {
+  let value: { list: SongSearchItem[] } = { list: [] }
+  for (let attempt = 0; attempt <= GUESS_EMPTY_RETRIES; attempt += 1) {
+    if (signal.aborted) break
+    value = await loadFilteredGuesses(signal, 2)
+    if (signal.aborted || value.list.length) break
+  }
+  return value
 }
 
 const SOURCE_OPTIONS = [
@@ -186,7 +200,7 @@ export default function MusicDailyPage() {
     const loader = source === 'qq'
       ? qqDiscovery(controller.signal)
       : source === 'qq-guess'
-        ? loadFilteredGuesses(controller.signal, 2)
+        ? loadInitialGuesses(controller.signal)
         : qishuiDiscovery(controller.signal, revision > 0)
     void loader
       .then((value) => {
