@@ -1,68 +1,14 @@
 /* ============================================================
- * Apple Music 风格 · 音乐区独立深色沉浸皮肤
+ * DuckMusic · 音乐布局与主站同源视觉
  * ------------------------------------------------------------
  * 作用域：
  *   .music-v4 …         发现/搜索/榜单/下载页、底部播放条、右侧面板
  *   .now-page …         正在播放页（顶层独立路由）
  *   .music-promo …      下载客户端页（在 .music-v4 内）
- * 本文件在 MusicLayout / NowPlayingPage 的最后导入，覆盖既有浅色样式。
+ * 本文件在 MusicLayout / NowPlayingPage 的最后导入，统一音乐视觉。
  * 只改视觉，不改 DOM 与交互；所有功能类（is-active/is-current/ant-*）保留。
  * 尊重 prefers-reduced-motion 与 html[data-music-motion=off]。
  * ============================================================ */
-
-/* ---------------- 音乐页时全局顶栏也沉浸深色 ---------------- */
-/* 用 :has 检测音乐页存在，让站点全局 topbar 与音乐区统一，避免白条割裂 */
-html:has(.music-v4) .app-shell__topbar,
-html:has(.music-v4) .site-header {
-  background: #0b0d10 !important;
-  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
-  color: #f5f7f8 !important;
-}
-html:has(.music-v4) .app-shell__brand-name,
-html:has(.music-v4) .app-shell__brand-name span,
-html:has(.music-v4) .site-header .topbar-brand span {
-  color: #f5f7f8 !important;
-}
-html:has(.music-v4) .app-shell__topbar .app-shell__nav-link,
-html:has(.music-v4) .app-shell__topbar a,
-html:has(.music-v4) .site-header .topbar-nav a {
-  color: #b6bec5 !important;
-}
-html:has(.music-v4) .topbar-nav__link {
-  color: #b6bec5 !important;
-  background: transparent !important;
-}
-html:has(.music-v4) .topbar-nav__link:hover { color: #fff !important; background: rgba(255, 255, 255, 0.06) !important; }
-html:has(.music-v4) .topbar-nav__link.is-active {
-  color: #fff !important;
-  background: linear-gradient(135deg, rgba(250, 36, 60, 0.9), rgba(255, 107, 127, 0.8)) !important;
-  border-radius: 10px !important;
-}
-html:has(.music-v4) .app-shell__topbar .app-shell__icon-btn,
-html:has(.music-v4) .app-shell__topbar button {
-  color: #b6bec5 !important;
-}
-/* 用户 chip 深色玻璃 */
-html:has(.music-v4) .topbar-user-trigger {
-  background: rgba(28, 33, 38, 0.8) !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  color: #f5f7f8 !important;
-}
-html:has(.music-v4) .topbar-user-trigger__name { color: #f5f7f8 !important; }
-html:has(.music-v4) .topbar-popover .topbar-user-card,
-html:has(.music-v4) .ant-popover .topbar-user-card {
-  background: #1a1f24 !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  color: #f5f7f8 !important;
-}
-html:has(.music-v4) .topbar-user-card__summary strong { color: #f5f7f8 !important; }
-html:has(.music-v4) .topbar-user-card__meta-item span,
-html:has(.music-v4) .topbar-user-card__summary span { color: #9aa4ab !important; }
-html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
-  color: #fff !important;
-  background: linear-gradient(135deg, #fa243c, #ff6b7f) !important;
-  border-color: transparent !important;
-}
 
 /* ---------------- 设计令牌 ---------------- */
 .music-v4,
@@ -77,12 +23,12 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
   --am-text: #f5f7f8;
   --am-text-2: #b6bec5;
   --am-text-3: #7e8991;
-  --am-red: #fa243c;
-  --am-red-2: #ff6b7f;
+  --am-red: var(--accent);
+  --am-red-2: var(--accent-hover);
   --am-cyan: #35d0e0;
   --am-violet: #a06bff;
   --am-green: #2fd67a;
-  --am-grad: linear-gradient(135deg, #fa243c 0%, #ff6b7f 100%);
+  --am-grad: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
   --am-grad-cool: linear-gradient(135deg, #7b5cff 0%, #35d0e0 100%);
   --am-radius: 16px;
   --am-radius-lg: 22px;
@@ -122,7 +68,7 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
 }
 .music-v4 > .music-studio-sidebar .music-studio-nav button.is-active {
   color: var(--am-text) !important;
-  background: linear-gradient(90deg, rgba(250, 36, 60, 0.22), rgba(250, 36, 60, 0)) !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 0%, transparent)) !important;
   box-shadow: inset 3px 0 0 var(--am-red) !important;
 }
 .music-v4 .music-studio-sidebar__bottom {
@@ -190,7 +136,7 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
   inset: -40px -40px auto -40px;
   height: 260px;
   background:
-    radial-gradient(60% 80% at 12% 0%, color-mix(in srgb, var(--browse-a, #fa243c) 26%, transparent), transparent 72%),
+    radial-gradient(60% 80% at 12% 0%, color-mix(in srgb, var(--browse-a, var(--accent)) 26%, transparent), transparent 72%),
     radial-gradient(50% 70% at 88% 10%, color-mix(in srgb, var(--browse-b, #7b5cff) 18%, transparent), transparent 70%);
   filter: blur(26px);
   pointer-events: none;
@@ -264,7 +210,7 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
 .music-v4 .daily-hero {
   position: relative;
   overflow: hidden !important;
-  background: linear-gradient(120deg, rgba(250, 36, 60, 0.14), rgba(123, 92, 255, 0.1) 55%, rgba(53, 208, 224, 0.08)) !important;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 14%, transparent), rgba(123, 92, 255, 0.1) 55%, rgba(53, 208, 224, 0.08)) !important;
   border: 1px solid var(--am-border) !important;
   border-radius: var(--am-radius-lg) !important;
   box-shadow: var(--am-shadow) !important;
@@ -301,7 +247,7 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
   height: 42px !important;
   padding-inline: 24px !important;
   font-weight: 700 !important;
-  box-shadow: 0 8px 24px rgba(250, 36, 60, 0.4) !important;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 40%, transparent) !important;
 }
 .music-v4 .daily-hero__actions .ant-btn-primary:hover { filter: brightness(1.08); }
 .music-v4 .daily-hero__secondary {
@@ -449,7 +395,7 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
   color: #fff !important;
   background: var(--am-grad) !important;
   border-radius: 50% !important;
-  box-shadow: 0 6px 18px rgba(250, 36, 60, 0.42) !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 42%, transparent) !important;
 }
 .music-v4 .progress-track .rail { background: rgba(255, 255, 255, 0.16) !important; }
 .music-v4 .progress-track .fill { background: var(--am-grad) !important; }
@@ -496,7 +442,7 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
   color: var(--am-text) !important;
 }
 .music-v4 .music-context-queue__item.is-current {
-  background: linear-gradient(90deg, rgba(250, 36, 60, 0.18), transparent) !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 18%, transparent), transparent) !important;
 }
 .music-v4 .music-context-queue__item strong { color: var(--am-text) !important; }
 .music-v4 .music-context-queue__item small { color: var(--am-text-3) !important; }
@@ -531,7 +477,7 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
 .music-v4 .music-promo__hero::before { display: none; }
 .music-v4 .music-promo__hero {
   background:
-    radial-gradient(48% 60% at 22% 12%, rgba(250, 36, 60, 0.14), transparent 72%),
+    radial-gradient(48% 60% at 22% 12%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 72%),
     radial-gradient(42% 55% at 82% 22%, rgba(123, 92, 255, 0.1), transparent 70%);
 }
 .music-v4 .music-promo__nav { border-bottom-color: var(--am-border) !important; }
@@ -542,7 +488,7 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
   inset: -60px -20px auto -20px;
   height: 420px;
   background:
-    radial-gradient(50% 60% at 20% 10%, rgba(250, 36, 60, 0.2), transparent 70%),
+    radial-gradient(50% 60% at 20% 10%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
     radial-gradient(45% 55% at 80% 20%, rgba(123, 92, 255, 0.16), transparent 70%);
   filter: blur(30px);
   pointer-events: none;
@@ -573,14 +519,14 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
 .music-v4 .music-promo__platform-picker button.is-active {
   color: #fff !important;
   background: var(--am-grad) !important;
-  box-shadow: 0 6px 18px rgba(250, 36, 60, 0.35) !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent) !important;
 }
 .music-v4 .music-promo__download {
   background: var(--am-grad) !important;
   border-radius: 14px !important;
   color: #fff !important;
   font-weight: 700 !important;
-  box-shadow: 0 10px 30px rgba(250, 36, 60, 0.38) !important;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 38%, transparent) !important;
 }
 .music-v4 .music-promo__download:hover { filter: brightness(1.08); }
 .music-v4 .music-promo__version,
@@ -597,7 +543,7 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
   color: var(--am-text) !important;
   backdrop-filter: var(--am-glass);
 }
-.music-v4 .music-promo__platforms > button.is-active { border-color: rgba(250, 36, 60, 0.5) !important; }
+.music-v4 .music-promo__platforms > button.is-active { border-color: color-mix(in srgb, var(--accent) 50%, transparent) !important; }
 .music-v4 .music-promo__features > article p { color: var(--am-text-2) !important; }
 .music-v4 .music-promo__footer { color: var(--am-text-3) !important; border-top-color: var(--am-border) !important; }
 
@@ -615,7 +561,7 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
 .music-v4 .ant-segmented-item-selected {
   background: var(--am-grad) !important;
   color: #fff !important;
-  box-shadow: 0 4px 14px rgba(250, 36, 60, 0.32) !important;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 32%, transparent) !important;
 }
 .music-v4 .ant-alert { background: var(--am-surface) !important; border-color: var(--am-border) !important; color: var(--am-text-2) !important; }
 .music-v4 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -635,8 +581,8 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
   --border: rgba(255, 255, 255, 0.1);
   --border-strong: rgba(255, 255, 255, 0.18);
   --hover: rgba(255, 255, 255, 0.06);
-  --accent: #fa243c;
-  --accent-soft: rgba(250, 36, 60, 0.16);
+  --accent: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --now-line: rgba(255, 255, 255, 0.1);
   --now-muted: #9aa4ab;
   --now-track: rgba(255, 255, 255, 0.18);
@@ -718,7 +664,7 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
 /* 歌词：Apple Music 风格的活跃行放大 + 高对比 */
 .now-page .now-lyrics__line { color: var(--am-text-3) !important; transition: color 0.25s ease, opacity 0.25s ease, transform 0.25s ease; }
 .now-page .now-lyrics__line.is-active { color: #fff !important; transform: scale(1.04); transform-origin: left center; }
-.now-page .now-lyrics__line.is-active .now-lyrics__text { font-weight: 750 !important; text-shadow: 0 2px 20px rgba(250,36,60,.35); }
+.now-page .now-lyrics__line.is-active .now-lyrics__text { font-weight: 750 !important; text-shadow: 0 2px 20px color-mix(in srgb, var(--accent) 35%, transparent); }
 .now-page .now-lyrics__line.is-near { color: var(--am-text-2) !important; }
 .now-page .now-lyrics__text { color: inherit !important; }
 .now-page .now-lyrics__jump { color: var(--am-red-2) !important; }
@@ -749,7 +695,7 @@ html:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
   color: #fff !important;
   background: var(--am-grad) !important;
   border-radius: 50% !important;
-  box-shadow: 0 8px 24px rgba(250, 36, 60, 0.45) !important;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 45%, transparent) !important;
 }
 .now-page .now-ctrl.is-active { color: var(--am-red-2) !important; }
 .now-page .now-progress__time { color: var(--am-text-3) !important; }
@@ -797,13 +743,13 @@ html[data-music-motion='off'] .music-v4 .daily-quick:hover { transform: none !im
   --roam-dim: #9aa4ab;
   --roam-text: #f5f7f8;
   --roam-shadow: 0 12px 34px rgba(0, 0, 0, 0.3);
-  --roam-accent: #fa243c;
-  --roam-accent-soft: rgba(250, 36, 60, 0.16);
+  --roam-accent: var(--accent);
+  --roam-accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--roam-text) !important;
 }
 .music-v4 .music-roam-v4 .roam-v4-intro {
   background:
-    radial-gradient(circle at 8% 20%, rgba(250, 36, 60, 0.14) 0, transparent 52%),
+    radial-gradient(circle at 8% 20%, color-mix(in srgb, var(--accent) 14%, transparent) 0, transparent 52%),
     radial-gradient(circle at 92% 90%, rgba(53, 208, 224, 0.1) 0, transparent 48%),
     rgba(20, 24, 28, 0.9) !important;
   border-color: var(--roam-border) !important;
@@ -919,9 +865,9 @@ html[data-music-motion='off'] .music-v4 .daily-quick:hover { transform: none !im
   color: var(--am-text) !important;
 }
 .music-v4 .music-icon-action.is-active {
-  background: rgba(250, 36, 60, 0.14) !important;
-  border-color: rgba(250, 36, 60, 0.5) !important;
-  color: #ff6b7f !important;
+  background: color-mix(in srgb, var(--accent) 14%, transparent) !important;
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent) !important;
+  color: var(--accent-hover) !important;
 }
 
 /* --- 空状态插画：整体压暗融入深色（内联 fill 用 filter 统一处理） --- */
@@ -950,57 +896,26 @@ html[data-theme='light'] .now-page {
   --am-text: #18181b;
   --am-text-2: #4a5550;
   --am-text-3: #7c8781;
-  --am-red: #fa243c;
-  --am-red-2: #ff6b7f;
-  --am-grad: linear-gradient(135deg, #fa243c 0%, #ff6b7f 100%);
+  --am-red: var(--accent);
+  --am-red-2: var(--accent-hover);
+  --am-grad: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
   --am-grad-cool: linear-gradient(135deg, #7b5cff 0%, #35d0e0 100%);
   --am-shadow: 0 12px 34px rgba(20, 40, 30, 0.1);
   --am-glass: saturate(150%) blur(22px);
 }
 
 /* 音乐页顶栏：白天恢复站点浅色（覆盖 html:has 深色规则） */
-html[data-theme='light']:has(.music-v4) .app-shell__topbar,
-html[data-theme='light']:has(.music-v4) .site-header {
-  background: #ffffff !important;
-  border-bottom-color: #e8ece9 !important;
-  color: #18181b !important;
-}
-html[data-theme='light']:has(.music-v4) .app-shell__brand-name,
-html[data-theme='light']:has(.music-v4) .app-shell__brand-name span,
-html[data-theme='light']:has(.music-v4) .site-header .topbar-brand span {
-  color: #18181b !important;
-}
-html[data-theme='light']:has(.music-v4) .app-shell__topbar .app-shell__nav-link,
-html[data-theme='light']:has(.music-v4) .app-shell__topbar a,
-html[data-theme='light']:has(.music-v4) .site-header .topbar-nav a,
-html[data-theme='light'] .topbar-nav__link { color: #5b665f !important; }
-html[data-theme='light']:has(.music-v4) .topbar-nav__link.is-active {
-  color: #fff !important;
-  background: var(--am-grad) !important;
-  border-radius: 10px !important;
-}
-html[data-theme='light']:has(.music-v4) .app-shell__topbar .app-shell__icon-btn,
-html[data-theme='light']:has(.music-v4) .app-shell__topbar button { color: #5b665f !important; }
-html[data-theme='light']:has(.music-v4) .topbar-user-trigger {
-  background: #f2f5f3 !important;
-  border-color: #e8ece9 !important;
-  color: #18181b !important;
-}
-html[data-theme='light']:has(.music-v4) .topbar-user-trigger__name { color: #18181b !important; }
-html[data-theme='light']:has(.music-v4) .topbar-popover .topbar-user-card,
-html[data-theme='light']:has(.music-v4) .ant-popover .topbar-user-card {
-  background: #fff !important;
-  border-color: #e8ece9 !important;
-  color: #18181b !important;
-}
-html[data-theme='light']:has(.music-v4) .topbar-user-card__summary strong { color: #18181b !important; }
-html[data-theme='light']:has(.music-v4) .topbar-user-card__meta-item span,
-html[data-theme='light']:has(.music-v4) .topbar-user-card__summary span { color: #7c8781 !important; }
-html[data-theme='light']:has(.music-v4) .app-shell__topbar .app-shell__topbar-login {
-  color: #fff !important;
-  background: var(--am-grad) !important;
-  border-color: transparent !important;
-}
+
+
+
+
+
+
+
+
+
+
+
 
 /* 音乐区大底 + 侧栏 + 音乐自带 header（硬编码深色翻浅） */
 html[data-theme='light'] .music-v4 { background: var(--am-bg) !important; }
@@ -1014,7 +929,7 @@ html[data-theme='light'] .music-v4 > .music-studio-main > .music-studio-header {
 }
 html[data-theme='light'] .music-v4 > .music-studio-sidebar .music-studio-nav button.is-active {
   color: var(--am-red) !important;
-  background: rgba(250, 36, 60, 0.08) !important;
+  background: color-mix(in srgb, var(--accent) 8%, transparent) !important;
   box-shadow: inset 3px 0 0 var(--am-red) !important;
 }
 
@@ -1044,7 +959,7 @@ html[data-theme='light'] .music-v4 .music-roam-v4 {
 }
 html[data-theme='light'] .music-v4 .music-roam-v4 .roam-v4-intro {
   background:
-    radial-gradient(circle at 8% 20%, rgba(250, 36, 60, 0.06) 0, transparent 52%),
+    radial-gradient(circle at 8% 20%, color-mix(in srgb, var(--accent) 6%, transparent) 0, transparent 52%),
     radial-gradient(circle at 92% 90%, rgba(53, 208, 224, 0.07) 0, transparent 48%),
     rgba(255, 255, 255, 0.9) !important;
 }
@@ -1151,7 +1066,7 @@ html[data-theme='light'] .now-page .now-footer span { color: #4a5550 !important;
   border: 1px solid var(--am-border);
   border-radius: var(--am-radius-lg);
   background:
-    radial-gradient(120% 160% at 100% 0%, rgba(250, 36, 60, 0.14), transparent 55%),
+    radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%),
     var(--am-surface);
   box-shadow: var(--am-shadow);
   backdrop-filter: var(--am-glass);
@@ -1296,7 +1211,7 @@ html[data-theme='light'] .now-page .now-footer span { color: #4a5550 !important;
 }
 .music-v4 .listen-rank__row.is-me {
   border-color: var(--am-red) !important;
-  background: linear-gradient(90deg, rgba(250, 36, 60, 0.12), var(--am-surface) 45%) !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), var(--am-surface) 45%) !important;
 }
 
 /* 排名徽章 */
@@ -1465,7 +1380,7 @@ html:has(.music-v4) .music-page {
 }
 .music-v4 .daily-hero h2 { font-weight: 750 !important; letter-spacing: -0.03em !important; }
 .music-v4 .daily-hero__actions .ant-btn-primary {
-  box-shadow: 0 4px 14px rgba(250,36,60,0.28) !important;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 28%, transparent) !important;
 }
 html[data-theme='light'] .music-v4 .daily-hero {
   background: #fff !important;
@@ -1495,9 +1410,220 @@ html[data-theme='light'] .now-page .now-lyrics__jump { color: var(--am-red) !imp
   border-color: var(--am-border) !important;
 }
 .now-page .now-queue-item__pill {
-  box-shadow: 0 2px 8px rgba(250,36,60,0.3) !important;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 30%, transparent) !important;
   font-weight: 650 !important;
 }
 html[data-theme='light'] .now-page .now-queue-drawer__sheet {
   background: rgba(255,255,255,0.96) !important;
+}
+
+/* DuckMusic · 与主站同源的薄荷设计语言。
+ * 保留旧皮肤的结构规则；这里统一令牌与视觉，不改变滚动/播放器占位。
+ * html[data-theme] 前缀同时覆盖旧的 light 规则，深色主题跟随主站变量。
+ */
+html[data-theme] .music-v4,
+html[data-theme] .now-page {
+  --am-bg: var(--bg);
+  --am-bg-elev: var(--panel);
+  --am-surface: color-mix(in srgb, var(--panel) 88%, transparent);
+  --am-surface-solid: var(--panel);
+  --am-surface-hi: var(--panel-alt);
+  --am-border: var(--border);
+  --am-border-hi: var(--border-strong);
+  --am-text: var(--text);
+  --am-text-2: var(--text-dim);
+  --am-text-3: var(--text-dim);
+  --am-red: var(--accent);
+  --am-red-2: var(--accent-hover);
+  --am-cyan: var(--accent);
+  --am-violet: var(--accent);
+  --am-green: var(--accent);
+  --am-grad: linear-gradient(var(--accent), var(--accent));
+  --am-grad-cool: linear-gradient(var(--accent-soft), var(--panel));
+  --am-radius: var(--radius-xl);
+  --am-radius-lg: 24px;
+  --am-shadow: var(--shadow-sm);
+  --am-glass: blur(20px);
+  --music-v4-coral: var(--accent);
+  --music-v4-violet: var(--accent);
+  --music-v4-blue: var(--accent);
+  --music-v4-green: var(--accent);
+}
+html[data-theme] .music-page.music-v4 { background: var(--panel) !important; }
+html[data-theme] .music-v4 > .music-studio-sidebar {
+  padding: 28px 16px 20px;
+  background: var(--panel) !important;
+}
+html[data-theme] .music-v4 .music-studio-brand { gap: 12px; }
+html[data-theme] .music-v4 .music-studio-brand > span {
+  background: var(--accent-soft) !important;
+  color: var(--accent-hover) !important;
+  box-shadow: none !important;
+}
+html[data-theme] .music-v4 .music-studio-brand strong { font-size: 21px; font-weight: 650; }
+html[data-theme] .music-v4 .music-studio-nav { gap: 32px !important; margin-top: 36px !important; }
+html[data-theme] .music-studio-nav__group { gap: 6px; }
+html[data-theme] .music-studio-nav__group > small {
+  padding: 0 12px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-dim) !important;
+}
+html[data-theme] .music-v4 .music-studio-nav button,
+html[data-theme] .music-studio-overlay .music-studio-nav button {
+  min-height: 44px;
+  padding: 10px 12px;
+  gap: 12px;
+  color: var(--text-dim) !important;
+  border-radius: var(--radius-lg);
+}
+html[data-theme] .music-studio-nav button svg { flex: 0 0 18px; }
+html[data-theme] .music-v4 .music-studio-nav button:hover { background: var(--panel-alt) !important; }
+html[data-theme] .music-v4 > .music-studio-sidebar .music-studio-nav button.is-active,
+html[data-theme] .music-studio-overlay .music-studio-nav button.is-active {
+  background: var(--accent-soft) !important;
+  color: var(--accent-hover) !important;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+html[data-theme] .music-v4 .music-studio-sidebar__bottom { gap: 10px; padding-top: 20px; }
+html[data-theme] .music-v4 .music-studio-sidebar__bottom > a { font-size: 11px; color: var(--text-dim) !important; }
+html[data-theme] .music-v4 .music-studio-sidebar__bottom .beian-footer { opacity: 0.65; font-size: 10px; }
+html[data-theme] .music-v4 > .music-studio-main > .music-studio-header {
+  padding-inline: 32px;
+  background: var(--am-surface) !important;
+}
+html[data-theme] .music-v4 .music-studio-search .ant-input-affix-wrapper,
+html[data-theme] .music-v4 .music-studio-search .ant-input-group-addon { background: var(--panel-alt) !important; }
+html[data-theme] .music-v4 .music-studio-search:focus-within .ant-input-affix-wrapper {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+html[data-theme] .music-v4 .music-browser__content {
+  padding-top: 32px;
+  padding-inline: 32px;
+  background: var(--panel);
+}
+html[data-theme] .music-v4 .music-page-heading { margin-bottom: 28px; gap: 16px; }
+html[data-theme] .music-v4 .music-page-heading h1,
+html[data-theme] .music-v4 .daily-v5__header h1 { font-size: clamp(26px, 3vw, 36px); font-weight: 650; line-height: 1.3; letter-spacing: -0.025em; }
+html[data-theme] .music-v4 .daily-v5 {
+  --daily-accent: var(--accent);
+  --daily-muted: var(--text-dim);
+  --daily-line: var(--border);
+}
+html[data-theme] .music-v4 .daily-v5__header { margin-bottom: 28px; }
+html[data-theme] .music-v4 .daily-v5__sources { gap: 12px; margin-bottom: 24px; }
+html[data-theme] .music-v4 .daily-v5__sources > button.is-active {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  color: var(--accent-hover);
+}
+html[data-theme] .music-v4 .daily-v5__stage,
+html[data-theme] .music-v4 .daily-v5.is-endless .daily-v5__stage,
+html[data-theme] .music-v4 .daily-hero,
+html[data-theme] .music-v4 .daily-ai,
+html[data-theme] .music-v4 .music-roam-v4 .roam-v4-intro {
+  background: linear-gradient(120deg, var(--accent-soft), var(--panel) 65%) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: none !important;
+}
+html[data-theme] .music-v4 .daily-v5__stage-copy h2 { font-size: clamp(24px, 2.5vw, 32px); font-weight: 650; line-height: 1.4; }
+html[data-theme] .music-v4 .daily-v5__stage-copy > p { line-height: 1.85; }
+html[data-theme] .music-v4 .daily-v5__layout { margin-top: 36px; gap: 28px; }
+html[data-theme] .music-v4 .daily-v5__section-head,
+html[data-theme] .music-v4 .ab-section__head { margin-bottom: 18px; }
+html[data-theme] .music-v4 .daily-v5__section-head h2,
+html[data-theme] .music-v4 .ab-section__head h2 { font-size: 20px; font-weight: 600; }
+html[data-theme] .music-v4 :is(.music-playlist-card, .music-search-collection-card, .ab-playlist-card, .ab-continue-card, .daily-quick, .daily-v5__sources > button) {
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-xl) !important;
+  background: var(--panel) !important;
+  box-shadow: var(--shadow-sm) !important;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+html[data-theme] .music-v4 :is(.music-playlist-card, .music-search-collection-card, .ab-playlist-card, .ab-continue-card, .daily-quick):hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border)) !important;
+  background: var(--panel) !important;
+  box-shadow: var(--shadow-md) !important;
+  transform: translateY(-2px) !important;
+}
+html[data-theme] .music-v4 .daily-v5__sources > button.is-active { background: var(--accent-soft) !important; }
+html[data-theme] .music-v4 .ab-playlist-card { padding: 14px; }
+html[data-theme] .music-v4 .ab-playlist-card__cover { border-radius: var(--radius-lg) !important; }
+html[data-theme] .music-v4 .daily-v5__tracks { border-radius: var(--radius-xl); border: 1px solid var(--border); overflow: hidden; }
+html[data-theme] .music-v4 .daily-v5__track { padding-block: 12px; }
+html[data-theme] .music-v4 .daily-v5__track.is-current,
+html[data-theme] .music-v4 .music-context-queue__item.is-active { background: var(--accent-soft) !important; }
+html[data-theme] .music-v4 .daily-quick__icon { color: var(--accent-hover) !important; background: var(--accent-soft) !important; border: 0 !important; }
+html[data-theme] .music-v4 .music-auth-prompt {
+  max-width: 640px;
+  margin: 32px auto;
+  padding: 56px 28px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: linear-gradient(160deg, var(--accent-soft), var(--panel) 55%);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+html[data-theme] .music-v4 .music-auth-prompt__art {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 24px;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
+  border-radius: 24px;
+  background: var(--panel);
+  color: var(--accent-hover);
+  box-shadow: var(--shadow-sm);
+}
+html[data-theme] .music-v4 .music-auth-prompt > strong { font-size: 22px; line-height: 1.5; font-weight: 600; color: var(--text) !important; }
+html[data-theme] .music-v4 .music-auth-prompt > p { max-width: 32em; margin: 12px auto 24px; font-size: 14px; line-height: 1.8; color: var(--text-dim); }
+html[data-theme] .music-v4 .music-auth-prompt__actions { justify-content: center; gap: 12px; flex-wrap: wrap; }
+html[data-theme] .music-v4 .music-auth-prompt__actions .ant-btn { min-height: 40px; padding-inline: 22px; }
+html[data-theme] .music-v4 .ant-empty { padding: 32px 16px; }
+html[data-theme] .music-v4 .ant-empty-image svg { opacity: 1 !important; filter: none !important; }
+html[data-theme] .music-v4 .music-player-bar,
+html[data-theme] .music-v4 .music-context-panel,
+html[data-theme] .music-v4 .music-context-now,
+html[data-theme] .music-v4 .music-context-queue,
+html[data-theme] .music-v4 .music-studio-mobile-nav {
+  background: var(--am-surface) !important;
+  border-color: var(--border) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-sm) !important;
+}
+html[data-theme] .music-v4 .music-player-bar { background-image: none !important; }
+html[data-theme] .music-v4 .ctrl-btn.primary,
+html[data-theme] .music-v4 .ant-btn-primary,
+html[data-theme] .music-v4 .daily-v5__play {
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
+  box-shadow: none !important;
+}
+html[data-theme] .music-v4 .ctrl-btn.is-active,
+html[data-theme] .music-v4 .music-studio-mobile-nav button.is-active { color: var(--accent-hover) !important; }
+html[data-theme] .music-v4 .progress-track .rail { background: var(--border) !important; }
+html[data-theme] .music-v4 .progress-track .fill,
+html[data-theme] .music-v4 .progress-track .thumb { background: var(--accent) !important; }
+@media (max-width: 800px) {
+  html[data-theme] .music-v4 > .music-studio-main > .music-studio-header { padding-inline: 16px; gap: 12px; }
+  html[data-theme] .music-v4 .music-browser__content { padding-inline: 16px; padding-top: 24px; }
+  html[data-theme] .music-v4 .music-page-heading { flex-wrap: wrap; margin-bottom: 24px; }
+  html[data-theme] .music-v4 .daily-v5__header { margin-bottom: 24px; }
+  html[data-theme] .music-v4 .daily-v5__layout { margin-top: 28px; gap: 20px; }
+  html[data-theme] .music-v4 .music-auth-prompt { margin: 16px auto; padding: 36px 20px; }
+  html[data-theme] .music-v4 .music-auth-prompt > strong { font-size: 20px; }
+}
+@media (max-width: 420px) {
+  html[data-theme] .music-v4 .music-browser__content { padding-inline: 12px; }
+  html[data-theme] .music-v4 .music-auth-prompt__actions { flex-direction: column; align-items: stretch; }
+  html[data-theme] .music-v4 .music-auth-prompt__actions .ant-btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .music-v4 :is(.music-playlist-card, .music-search-collection-card, .ab-playlist-card, .ab-continue-card, .daily-quick) { transition: none; }
+  html[data-theme] .music-v4 :is(.music-playlist-card, .music-search-collection-card, .ab-playlist-card, .ab-continue-card, .daily-quick):hover { transform: none !important; }
 }

@@ -6,6 +6,7 @@ import { App as AntApp, Button, Input, Modal, Pagination, Segmented } from 'antd
 import {
   Clock3,
   Heart,
+  Headphones,
   Play,
   Search,
   Trash2,
@@ -25,7 +26,6 @@ import {
 } from '../api/music'
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../constants/pagination'
 import { useAuth } from '../context/AuthContext'
-import { siteImages } from '../utils/siteImages'
 import { useMusicBrowse } from '../context/MusicPlayerContext'
 import { useMusicFavorites } from '../hooks/useMusicFavorites'
 import type {
@@ -236,9 +236,9 @@ function normalizeImportPlaylistUrl(value: string) {
 function MusicAuthPrompt({ returnPath, viewLabel }: { returnPath: string; viewLabel: string }) {
   return (
     <div className="music-auth-prompt">
-      <img className="music-auth-prompt__art" src={siteImages.musicIcon.url} alt="" width={64} height={64} />
+      <span className="music-auth-prompt__art" aria-hidden="true"><Headphones size={36} strokeWidth={1.5} /></span>
       <strong>登录后继续浏览{viewLabel}</strong>
-      <p>收藏的歌单，熟悉的旋律。</p>
+      <p>登录后，把喜欢的歌曲、收藏的歌单和最近听过的旋律留在这里。</p>
       <div className="music-auth-prompt__actions">
         <Link to="/login" state={{ from: returnPath }}>
           <Button type="primary">去登录</Button>

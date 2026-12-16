@@ -1,27 +1,15 @@
 .music-dock {
   position: fixed;
-  --panel-glass: rgba(29, 18, 20, 0.92);
-  --panel-alt: rgba(255, 255, 255, 0.08);
-  --hover: rgba(255, 255, 255, 0.12);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --text: #f8fafc;
-  --text-dim: rgba(226, 232, 240, 0.68);
   right: 16px;
   bottom: 16px;
   width: min(320px, calc(100vw - 24px));
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 24px;
-  background: var(--panel-glass);
-  background-image: radial-gradient(
-    circle at 0% 0%,
-    rgba(var(--dominant-rgb, var(--accent-rgb)), 0.15),
-    transparent 50%
-  );
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-md);
   z-index: 60;
   cursor: default;
   touch-action: auto;
@@ -149,9 +137,8 @@
   padding: 1px 6px;
   border: none;
   border-radius: 4px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.07));
-  color: rgba(241, 245, 249, 0.82);
+  background: var(--panel-alt);
+  color: var(--text-dim);
   font-size: 10px;
   line-height: 1.4;
   font-weight: 600;
@@ -229,7 +216,7 @@
   flex: 1;
   height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--border);
   cursor: pointer;
 }
 
@@ -312,7 +299,7 @@
   width: 40px;
   height: 40px;
   background: linear-gradient(135deg, var(--accent), var(--accent-hover));
-  color: #fff;
+  color: var(--on-accent);
   box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
@@ -328,7 +315,7 @@
 
 .music-dock__panel {
   border-top: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--panel-alt);
   padding: 12px;
 }
 
@@ -352,7 +339,7 @@
 
 .music-dock__panel-tab.is-active {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border-color: var(--accent);
 }
 

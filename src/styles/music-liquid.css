@@ -12,30 +12,12 @@
 
 
 .music-page.music-studio.music-liquid {
-  --bg: #0b0c0e;
-  --panel: #14161a;
-  --text: #f2f1ee;
-  --text-dim: #8e9095;
-  --border: rgba(255, 255, 255, 0.08);
-  --accent: #e6c9a0;
-  --accent-soft: rgba(230, 201, 160, 0.13);
-  --hover: rgba(255, 255, 255, 0.055);
-  --music-on-accent: #161009;
-  --music-liquid-rgb: 198, 176, 152;
+  --music-on-accent: var(--on-accent);
+  --music-liquid-rgb: var(--accent-rgb);
   position: relative;
   background: var(--bg);
 }
-html[data-theme='light'] .music-page.music-studio.music-liquid {
-  --bg: #f7f6f3;
-  --panel: #ffffff;
-  --text: #17181a;
-  --text-dim: #71747a;
-  --border: rgba(20, 20, 20, 0.08);
-  --accent: #9a6b3f;
-  --accent-soft: rgba(154, 107, 63, 0.1);
-  --hover: rgba(20, 20, 20, 0.045);
-  --music-on-accent: #ffffff;
-}/* 内容层置于液体背景之上 */
+/* 内容层置于液体背景之上 */
 
 
 .music-page.music-studio.music-liquid > .music-studio-sidebar,
@@ -440,7 +422,7 @@ html[data-theme='light'] .music-appearance {
   transition: 0.2s ease;
 }
 .music-appearance__switch.is-on {
-  background: #e6c9a0;
+  background: var(--accent);
 }
 .music-appearance__switch.is-on::after {
   transform: translateX(15px);
