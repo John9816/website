@@ -629,18 +629,6 @@ export default function MusicPlayerBar({
                 <SkipForward size={18} />
               </button>
             </div>
-            {onToggleQueue && (
-              <button
-                type="button"
-                className={`ctrl-btn music-player-bar__mobile-queue-btn${queueOpen ? ' is-active' : ''}`}
-                onClick={onToggleQueue}
-                aria-expanded={queueOpen}
-                aria-label={`待播队列，共 ${queueItems.length} 首`}
-                title="待播队列"
-              >
-                <ListMusic size={16} />
-              </button>
-            )}
           </div>
 
           <div className="music-player-bar__aside">

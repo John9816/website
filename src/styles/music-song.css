@@ -28,7 +28,12 @@ html[data-theme] .now-page .now-main { display: grid !important; grid-template-c
 html[data-theme] .now-page .now-upnext { display: none !important; }
 html[data-theme] .now-page .now-cover { padding: 14px !important; border: 1px solid #74796d !important; border-radius: 0 !important; background: #e8e8dc !important; box-shadow: 0 0 0 5px #f5f7f4, 0 0 0 6px #c5c7bb !important; transform: none !important; }
 html[data-theme] .now-page .now-cover img { border-radius: 0 !important; }
-html[data-theme] .now-page .now-cover-panel__title { font-family: 'Noto Serif SC', 'Songti SC', SimSun, serif !important; color: #30382f !important; }
+html[data-theme] .now-page .now-cover-panel__title {
+  font-family: 'Noto Serif SC', 'Songti SC', SimSun, serif !important; color: #30382f !important;
+  width: 100%; min-width: 0; flex-shrink: 0;
+  font-size: clamp(22px, 2.5vw, 32px) !important; line-height: 1.4;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 html[data-theme] .now-page .now-lyrics__line { color: #74796d !important; font-family: 'Noto Serif SC', 'Songti SC', SimSun, serif !important; opacity: 1 !important; filter: none !important; }
 html[data-theme] .now-page .now-lyrics__line.is-active { color: #b03a2e !important; }
 html[data-theme] .now-page .now-footer { background: #f5f7f4 !important; color: #30382f !important; border-top: 1px solid #41483e !important; }

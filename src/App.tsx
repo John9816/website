@@ -262,7 +262,12 @@ export default function App() {
                     <Route path="/server-monitor" element={<ServerMonitorPage />} />
                     <Route path="/kb/*" element={<RetiredKnowledgePage />} />
                     <Route path="/admin/kb/*" element={<Navigate to="/editor/" replace />} />
-                    <Route path="/music/now" element={<NowPlayingPage />} />
+                    {/* 独立边界让懒加载只等待播放页，导航时立即卸载音乐浏览页。 */}
+                    <Route path="/music/now" element={
+                      <Suspense fallback={<RouteFallback />}>
+                        <NowPlayingPage />
+                      </Suspense>
+                    } />
                     {/* App 下载页为整页独立路由：不套 MusicLayout 的顶栏/侧栏/播放条 */}
                     <Route path="/music/app" element={<MusicPromoPage />} />
                     <Route path="/music" element={<MusicLayout />}>
