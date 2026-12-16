@@ -1417,12 +1417,28 @@ html[data-theme='light'] .now-page .now-queue-drawer__sheet {
   background: rgba(255,255,255,0.96) !important;
 }
 
-/* DuckMusic · 与主站同源的薄荷设计语言。
+/* DuckMusic · 宋式留白（preview-reference.html B 方案）。
  * 保留旧皮肤的结构规则；这里统一令牌与视觉，不改变滚动/播放器占位。
- * html[data-theme] 前缀同时覆盖旧的 light 规则，深色主题跟随主站变量。
+ * html[data-theme] 前缀同时覆盖旧的 light 规则，音乐工作区固定采用月白底，不影响主站主题。
  */
-html[data-theme] .music-v4,
-html[data-theme] .now-page {
+html[data-theme] .music-page.music-v4,
+html[data-theme] .music-studio-overlay {
+  --bg: #eef1ec;
+  --panel: #f7f8f3;
+  --panel-alt: #e5eeea;
+  --border: #d5dcd0;
+  --border-strong: #a7bcb0;
+  --text: #2e3a34;
+  --text-dim: #6e7d73;
+  --accent: #4f7d68;
+  --accent-hover: #3f6655;
+  --accent-soft: #e1ece8;
+  --on-accent: #f7f8f3;
+  --radius-xl: 4px;
+  --radius-lg: 3px;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --music-title-font: 'Noto Serif SC', 'Songti SC', 'STSong', serif;
   --am-bg: var(--bg);
   --am-bg-elev: var(--panel);
   --am-surface: color-mix(in srgb, var(--panel) 88%, transparent);
@@ -1441,9 +1457,9 @@ html[data-theme] .now-page {
   --am-grad: linear-gradient(var(--accent), var(--accent));
   --am-grad-cool: linear-gradient(var(--accent-soft), var(--panel));
   --am-radius: var(--radius-xl);
-  --am-radius-lg: 24px;
+  --am-radius-lg: 4px;
   --am-shadow: var(--shadow-sm);
-  --am-glass: blur(20px);
+  --am-glass: blur(14px);
   --music-v4-coral: var(--accent);
   --music-v4-violet: var(--accent);
   --music-v4-blue: var(--accent);
@@ -1451,7 +1467,7 @@ html[data-theme] .now-page {
 }
 html[data-theme] .music-page.music-v4 { background: var(--panel) !important; }
 html[data-theme] .music-v4 > .music-studio-sidebar {
-  padding: 28px 16px 20px;
+  padding: 40px 26px 24px;
   background: var(--panel) !important;
 }
 html[data-theme] .music-v4 .music-studio-brand { gap: 12px; }
@@ -1491,8 +1507,8 @@ html[data-theme] .music-v4 .music-studio-sidebar__bottom { gap: 10px; padding-to
 html[data-theme] .music-v4 .music-studio-sidebar__bottom > a { font-size: 11px; color: var(--text-dim) !important; }
 html[data-theme] .music-v4 .music-studio-sidebar__bottom .beian-footer { opacity: 0.65; font-size: 10px; }
 html[data-theme] .music-v4 > .music-studio-main > .music-studio-header {
-  padding-inline: 32px;
-  background: var(--am-surface) !important;
+  padding-inline: 46px;
+  background: rgba(238, 241, 236, .92) !important;
 }
 html[data-theme] .music-v4 .music-studio-search .ant-input-affix-wrapper,
 html[data-theme] .music-v4 .music-studio-search .ant-input-group-addon { background: var(--panel-alt) !important; }
@@ -1501,11 +1517,11 @@ html[data-theme] .music-v4 .music-studio-search:focus-within .ant-input-affix-wr
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 html[data-theme] .music-v4 .music-browser__content {
-  padding-top: 32px;
-  padding-inline: 32px;
+  padding-top: 46px;
+  padding-inline: 46px;
   background: var(--panel);
 }
-html[data-theme] .music-v4 .music-page-heading { margin-bottom: 28px; gap: 16px; }
+html[data-theme] .music-v4 .music-page-heading { margin-bottom: 40px; gap: 16px; }
 html[data-theme] .music-v4 .music-page-heading h1,
 html[data-theme] .music-v4 .daily-v5__header h1 { font-size: clamp(26px, 3vw, 36px); font-weight: 650; line-height: 1.3; letter-spacing: -0.025em; }
 html[data-theme] .music-v4 .daily-v5 {
@@ -1513,7 +1529,7 @@ html[data-theme] .music-v4 .daily-v5 {
   --daily-muted: var(--text-dim);
   --daily-line: var(--border);
 }
-html[data-theme] .music-v4 .daily-v5__header { margin-bottom: 28px; }
+html[data-theme] .music-v4 .daily-v5__header { margin-bottom: 40px; }
 html[data-theme] .music-v4 .daily-v5__sources { gap: 12px; margin-bottom: 24px; }
 html[data-theme] .music-v4 .daily-v5__sources > button.is-active {
   background: var(--accent-soft);
@@ -1525,13 +1541,13 @@ html[data-theme] .music-v4 .daily-v5.is-endless .daily-v5__stage,
 html[data-theme] .music-v4 .daily-hero,
 html[data-theme] .music-v4 .daily-ai,
 html[data-theme] .music-v4 .music-roam-v4 .roam-v4-intro {
-  background: linear-gradient(120deg, var(--accent-soft), var(--panel) 65%) !important;
+  background: transparent !important;
   border: 1px solid var(--border) !important;
   box-shadow: none !important;
 }
 html[data-theme] .music-v4 .daily-v5__stage-copy h2 { font-size: clamp(24px, 2.5vw, 32px); font-weight: 650; line-height: 1.4; }
 html[data-theme] .music-v4 .daily-v5__stage-copy > p { line-height: 1.85; }
-html[data-theme] .music-v4 .daily-v5__layout { margin-top: 36px; gap: 28px; }
+html[data-theme] .music-v4 .daily-v5__layout { margin-top: 48px; gap: 30px; }
 html[data-theme] .music-v4 .daily-v5__section-head,
 html[data-theme] .music-v4 .ab-section__head { margin-bottom: 18px; }
 html[data-theme] .music-v4 .daily-v5__section-head h2,
@@ -1547,10 +1563,10 @@ html[data-theme] .music-v4 :is(.music-playlist-card, .music-search-collection-ca
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border)) !important;
   background: var(--panel) !important;
   box-shadow: var(--shadow-md) !important;
-  transform: translateY(-2px) !important;
+  transform: none !important;
 }
 html[data-theme] .music-v4 .daily-v5__sources > button.is-active { background: var(--accent-soft) !important; }
-html[data-theme] .music-v4 .ab-playlist-card { padding: 14px; }
+html[data-theme] .music-v4 .ab-playlist-card { padding: 20px; }
 html[data-theme] .music-v4 .ab-playlist-card__cover { border-radius: var(--radius-lg) !important; }
 html[data-theme] .music-v4 .daily-v5__tracks { border-radius: var(--radius-xl); border: 1px solid var(--border); overflow: hidden; }
 html[data-theme] .music-v4 .daily-v5__track { padding-block: 12px; }
@@ -1562,8 +1578,8 @@ html[data-theme] .music-v4 .music-auth-prompt {
   margin: 32px auto;
   padding: 56px 28px;
   border: 1px solid var(--border);
-  border-radius: 24px;
-  background: linear-gradient(160deg, var(--accent-soft), var(--panel) 55%);
+  border-radius: 4px;
+  background: transparent;
   box-shadow: var(--shadow-sm);
   text-align: center;
 }
@@ -1574,7 +1590,7 @@ html[data-theme] .music-v4 .music-auth-prompt__art {
   height: 80px;
   margin: 0 auto 24px;
   border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
-  border-radius: 24px;
+  border-radius: 4px;
   background: var(--panel);
   color: var(--accent-hover);
   box-shadow: var(--shadow-sm);
@@ -1590,7 +1606,7 @@ html[data-theme] .music-v4 .music-context-panel,
 html[data-theme] .music-v4 .music-context-now,
 html[data-theme] .music-v4 .music-context-queue,
 html[data-theme] .music-v4 .music-studio-mobile-nav {
-  background: var(--am-surface) !important;
+  background: rgba(238, 241, 236, .92) !important;
   border-color: var(--border) !important;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -1626,4 +1642,109 @@ html[data-theme] .music-v4 .progress-track .thumb { background: var(--accent) !i
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] .music-v4 :is(.music-playlist-card, .music-search-collection-card, .ab-playlist-card, .ab-continue-card, .daily-quick) { transition: none; }
   html[data-theme] .music-v4 :is(.music-playlist-card, .music-search-collection-card, .ab-playlist-card, .ab-continue-card, .daily-quick):hover { transform: none !important; }
+}
+
+/* 宋式排版：标题与细线建立层次，保留原有响应式网格和滚动容器。 */
+html[data-theme] .music-page.music-v4 :is(h1, h2, .music-studio-brand strong, .music-studio-section, .music-auth-prompt > strong),
+html[data-theme] .music-studio-overlay :is(h1, h2, .music-studio-nav__group > small) {
+  font-family: var(--music-title-font);
+  font-weight: 600 !important;
+  letter-spacing: .12em !important;
+}
+html[data-theme] .music-page.music-v4 :is(.ab-section__head, .daily-v5__section-head, .daily-section-head) {
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+html[data-theme] .music-page.music-v4 .music-studio-nav__group > small {
+  font-family: var(--music-title-font);
+  letter-spacing: .3em;
+}
+html[data-theme] .music-page.music-v4 .music-studio-brand > span {
+  border-radius: 3px !important;
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
+}
+html[data-theme] .music-page.music-v4 .music-studio-nav button,
+html[data-theme] .music-studio-overlay .music-studio-nav button {
+  border-radius: 0 !important;
+}
+html[data-theme] .music-page.music-v4 > .music-studio-sidebar .music-studio-nav button.is-active,
+html[data-theme] .music-studio-overlay .music-studio-nav button.is-active {
+  background: transparent !important;
+  color: var(--text) !important;
+  box-shadow: inset 2px 0 0 var(--accent) !important;
+}
+html[data-theme] .music-page.music-v4 .music-studio-search :is(.ant-input-affix-wrapper, .ant-input-group-addon, .ant-input-search-button, .ant-select-selector) {
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border-color: var(--border) !important;
+}
+html[data-theme] .music-page.music-v4 .music-studio-search .ant-input-affix-wrapper {
+  border-width: 0 0 1px !important;
+}
+html[data-theme] .music-page.music-v4 .music-studio-search:focus-within .ant-input-affix-wrapper {
+  border-color: var(--accent) !important;
+}
+html[data-theme] .music-page.music-v4 :is(.daily-quick, .music-collection-card, .music-toplist-card, .music-playlist-card, .music-search-collection-card, .ab-playlist-card, .ab-continue-card, .daily-ai, .daily-hero, .daily-v5__stage, .listen-rank__row) {
+  padding: 24px;
+  border-radius: 4px !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: none !important;
+}
+html[data-theme] .music-page.music-v4 :is(.daily-quick, .music-collection-card, .music-toplist-card, .music-playlist-card, .music-search-collection-card, .ab-playlist-card, .ab-continue-card, .listen-rank__row):hover {
+  transform: none !important;
+  box-shadow: none !important;
+  border-color: var(--border-strong) !important;
+}
+html[data-theme] .music-page.music-v4 :is(.ab-playlist-card__cover, .daily-quick__icon, .music-auth-prompt__art, .music-player-bar__cover-button img) {
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+html[data-theme] .music-page.music-v4 :is(.daily-v5__track, .music-song-row) {
+  padding-block: 16px;
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--border);
+}
+html[data-theme] .music-page.music-v4 :is(.music-song-row.is-active, .music-song-table .ant-table-row-selected > td, .daily-v5__track.is-current) {
+  background: var(--accent-soft) !important;
+}
+html[data-theme] .music-page.music-v4 .ant-table-tbody > tr > td {
+  padding-block: 16px;
+  border-bottom-color: var(--border) !important;
+}
+html[data-theme] .music-page.music-v4 :is(.ant-empty, .ab-empty) {
+  padding: 48px 20px;
+  color: var(--text-dim);
+}
+html[data-theme] .music-page.music-v4 .music-player-bar {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: rgba(238, 241, 236, .92) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+html[data-theme] .music-page.music-v4 .ctrl-btn { color: var(--text) !important; }
+html[data-theme] .music-page.music-v4 :is(.ctrl-btn.primary, .ant-btn-primary, .daily-v5__play) {
+  background: var(--text) !important;
+  color: var(--on-accent) !important;
+  box-shadow: none !important;
+}
+html[data-theme] .music-page.music-v4 .ant-btn { border-radius: 4px; }
+html[data-theme] .music-page.music-v4 .progress-track .thumb { box-shadow: none !important; }
+html[data-theme] .music-studio-overlay :is(.ant-drawer-content, .ant-drawer-header, .ant-modal-content) {
+  background: var(--panel) !important;
+  color: var(--text);
+  border-color: var(--border);
+}
+@media (max-width: 800px) {
+  html[data-theme] .music-page.music-v4 :is(.daily-quick, .music-collection-card, .music-toplist-card, .music-playlist-card, .music-search-collection-card, .ab-playlist-card, .ab-continue-card, .daily-ai, .daily-hero, .daily-v5__stage, .listen-rank__row) { padding: 16px; }
+  html[data-theme] .music-page.music-v4 .daily-v5__layout { margin-top: 32px; gap: 24px; }
+  html[data-theme] .music-page.music-v4 .music-studio-mobile-nav button.is-active {
+    background: transparent !important;
+    color: var(--text) !important;
+    box-shadow: inset 0 -2px 0 var(--accent) !important;
+    border-radius: 0;
+  }
 }
