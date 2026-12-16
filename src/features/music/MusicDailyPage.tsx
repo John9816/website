@@ -49,6 +49,35 @@ import {
 const ALL_QUALITIES: MusicQuality[] = ['128k', '320k', 'flac', 'flac24bit']
 type DailySource = 'qishui' | 'qq' | 'qq-guess'
 
+const GUESS_EXCLUDED_KEYWORDS = /助眠|催眠|脑波|睡眠|白噪音|入眠|失眠|减压|冥想|胎教/
+
+function isGuessSongAllowed(song: SongSearchItem): boolean {
+  return ![song.name, song.artist, song.album].some((value) => GUESS_EXCLUDED_KEYWORDS.test(value || ''))
+}
+
+/** 按首批原始首数补齐，最多额外请求三批；已加载歌曲和批内重复都不计入。 */
+async function loadFilteredGuesses(signal: AbortSignal, rounds: number, seen: ReadonlySet<string> = new Set()) {
+  const list: SongSearchItem[] = []
+  const collected = new Set(seen)
+  let target = 0
+  for (let batch = 0; batch <= 3; batch += 1) {
+    if (signal.aborted) break
+    const value = await qqGuessLike(signal, batch === 0 ? rounds : 1)
+    if (signal.aborted) break
+    const incoming = value.list || []
+    if (batch === 0) target = Math.max(incoming.length, 1)
+    for (const song of incoming) {
+      const key = songKey(song)
+      if (!isGuessSongAllowed(song) || collected.has(key)) continue
+      collected.add(key)
+      list.push(song)
+      if (list.length >= target) break
+    }
+    if (list.length >= target) break
+  }
+  return { list }
+}
+
 const SOURCE_OPTIONS = [
   { id: 'qishui' as const, label: '每日推荐', detail: '汽水官方精选', Icon: Waves },
   { id: 'qq' as const, label: 'QQ 每日 30 首', detail: '你的专属日推', Icon: CalendarDays },
@@ -157,7 +186,7 @@ export default function MusicDailyPage() {
     const loader = source === 'qq'
       ? qqDiscovery(controller.signal)
       : source === 'qq-guess'
-        ? qqGuessLike(controller.signal, 2)
+        ? loadFilteredGuesses(controller.signal, 2)
         : qishuiDiscovery(controller.signal, revision > 0)
     void loader
       .then((value) => {
@@ -189,7 +218,7 @@ export default function MusicDailyPage() {
     const loaders = [null, qqDiscovery(controller.signal), qqGuessLike(controller.signal, 2)]
     SOURCE_OPTIONS.forEach(({ id }, index) => {
       void loaders[index]?.then((data) => {
-        if (!controller.signal.aborted) setSourceCovers((previous) => ({ ...previous, [id]: data.list?.find((song) => song.coverUrl)?.coverUrl }))
+        if (!controller.signal.aborted) setSourceCovers((previous) => ({ ...previous, [id]: data.list?.find((song) => song.coverUrl && (id !== 'qq-guess' || isGuessSongAllowed(song)))?.coverUrl }))
       }).catch(() => {})
     })
     return () => controller.abort()
@@ -219,26 +248,22 @@ export default function MusicDailyPage() {
     setFeedMessage('')
 
     const request = (async () => {
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        const value = await qqGuessLike(controller.signal, 1)
-        const fresh = (value.list || []).filter((song) => !guessSeenRef.current.has(songKey(song)))
-        if (fresh.length) {
-          fresh.forEach((song) => guessSeenRef.current.add(songKey(song)))
-          if (session !== guessSessionRef.current || sourceRef.current !== 'qq-guess') return []
-          setSongs((previous) => {
-            const existing = new Set(previous.map(songKey))
-            return [...previous, ...fresh.filter((song) => !existing.has(songKey(song)))]
-          })
-          if (guessActiveRef.current && session === guessSessionRef.current) {
-            playerRef.current.appendToQueue(fresh)
-          }
-          setFeedMessage(`新加入 ${fresh.length} 首，已加载的歌曲不会重复`)
-          return fresh
+      const value = await loadFilteredGuesses(controller.signal, 1, guessSeenRef.current)
+      if (controller.signal.aborted || session !== guessSessionRef.current || sourceRef.current !== 'qq-guess') return []
+      const fresh = value.list
+      if (fresh.length) {
+        fresh.forEach((song) => guessSeenRef.current.add(songKey(song)))
+        setSongs((previous) => {
+          const existing = new Set(previous.map(songKey))
+          return [...previous, ...fresh.filter((song) => !existing.has(songKey(song)))]
+        })
+        if (guessActiveRef.current && session === guessSessionRef.current) {
+          playerRef.current.appendToQueue(fresh)
         }
-        // 上游偶尔会整批重复；稍等后换一个批次，而不是把推荐流误判为结束。
-        if (attempt < 2) await new Promise<void>((resolve) => window.setTimeout(resolve, 350))
+        setFeedMessage(`新加入 ${fresh.length} 首，已加载的歌曲不会重复`)
+        return fresh
       }
-      if (session === guessSessionRef.current) setFeedMessage('这批与已加载内容重复，可以再试一次')
+      if (session === guessSessionRef.current) setFeedMessage('这批推荐已被过滤或与已加载内容重复，可以再试一次')
       return []
     })()
       .catch((cause) => {
