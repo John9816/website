@@ -49,64 +49,6 @@ import {
 const ALL_QUALITIES: MusicQuality[] = ['128k', '320k', 'flac', 'flac24bit']
 type DailySource = 'qishui' | 'qq' | 'qq-guess'
 
-const GUESS_EXCLUDED_KEYWORDS = /助眠|催眠|脑波|睡眠|白噪音|入眠|失眠|减压|冥想|胎教/
-const GUESS_MIN_SONGS = 12
-const GUESS_MAX_EXTRA_BATCHES = 8
-const GUESS_INITIAL_MAX_BATCHES = 4
-
-function isGuessSongAllowed(song: SongSearchItem): boolean {
-  return ![song.name, song.artist, song.album].some((value) => GUESS_EXCLUDED_KEYWORDS.test(value || ''))
-}
-
-/** 至少补到 12 首或首批原始首数，最多额外请求八批；已加载歌曲和批内重复都不计入。 */
-async function loadFilteredGuesses(
-  signal: AbortSignal,
-  rounds: number,
-  seen: ReadonlySet<string> = new Set(),
-  options: { maxBatches?: number; target?: number } = {},
-) {
-  const list: SongSearchItem[] = []
-  const collected = new Set(seen)
-  let target = options.target ?? GUESS_MIN_SONGS
-  const maxBatches = options.maxBatches ?? GUESS_MAX_EXTRA_BATCHES + 1
-  for (let batch = 0; batch < maxBatches; batch += 1) {
-    if (signal.aborted) break
-    const value = await qqGuessLike(signal, batch === 0 ? rounds : 1)
-    if (signal.aborted) break
-    const incoming = value.list || []
-    if (batch === 0 && options.target === undefined) target = Math.max(incoming.length, GUESS_MIN_SONGS)
-    for (const song of incoming) {
-      const key = songKey(song)
-      if (!isGuessSongAllowed(song) || collected.has(key)) continue
-      collected.add(key)
-      list.push(song)
-      if (list.length >= target) break
-    }
-    if (list.length >= target) break
-  }
-  return { list }
-}
-
-/** 首屏最多请求四批，过滤后不足 12 首时使用 QQ 每日推荐补齐。 */
-async function loadInitialGuesses(signal: AbortSignal) {
-  const value = await loadFilteredGuesses(signal, 2, new Set(), {
-    maxBatches: GUESS_INITIAL_MAX_BATCHES,
-    target: GUESS_MIN_SONGS,
-  })
-  if (signal.aborted || value.list.length >= GUESS_MIN_SONGS) return value
-  const daily = await qqDiscovery(signal)
-  if (signal.aborted) return value
-  const collected = new Set(value.list.map(songKey))
-  for (const song of daily.list || []) {
-    const key = songKey(song)
-    if (!isGuessSongAllowed(song) || collected.has(key)) continue
-    collected.add(key)
-    value.list.push(song)
-    if (value.list.length >= GUESS_MIN_SONGS) break
-  }
-  return value
-}
-
 const SOURCE_OPTIONS = [
   { id: 'qishui' as const, label: '每日推荐', detail: '汽水官方精选', Icon: Waves },
   { id: 'qq' as const, label: 'QQ 每日 30 首', detail: '你的专属日推', Icon: CalendarDays },
@@ -215,7 +157,7 @@ export default function MusicDailyPage() {
     const loader = source === 'qq'
       ? qqDiscovery(controller.signal)
       : source === 'qq-guess'
-        ? loadInitialGuesses(controller.signal)
+        ? qqGuessLike(controller.signal, 2)
         : qishuiDiscovery(controller.signal, revision > 0)
     void loader
       .then((value) => {
@@ -247,7 +189,7 @@ export default function MusicDailyPage() {
     const loaders = [null, qqDiscovery(controller.signal), qqGuessLike(controller.signal, 2)]
     SOURCE_OPTIONS.forEach(({ id }, index) => {
       void loaders[index]?.then((data) => {
-        if (!controller.signal.aborted) setSourceCovers((previous) => ({ ...previous, [id]: data.list?.find((song) => song.coverUrl && (id !== 'qq-guess' || isGuessSongAllowed(song)))?.coverUrl }))
+        if (!controller.signal.aborted) setSourceCovers((previous) => ({ ...previous, [id]: data.list?.find((song) => song.coverUrl)?.coverUrl }))
       }).catch(() => {})
     })
     return () => controller.abort()
@@ -277,9 +219,15 @@ export default function MusicDailyPage() {
     setFeedMessage('')
 
     const request = (async () => {
-      const value = await loadFilteredGuesses(controller.signal, 1, guessSeenRef.current)
+      const value = await qqGuessLike(controller.signal, 1)
       if (controller.signal.aborted || session !== guessSessionRef.current || sourceRef.current !== 'qq-guess') return []
-      const fresh = value.list
+      const collected = new Set(guessSeenRef.current)
+      const fresh = (value.list || []).filter((song) => {
+        const key = songKey(song)
+        if (collected.has(key)) return false
+        collected.add(key)
+        return true
+      })
       if (fresh.length) {
         fresh.forEach((song) => guessSeenRef.current.add(songKey(song)))
         setSongs((previous) => {
@@ -292,7 +240,7 @@ export default function MusicDailyPage() {
         setFeedMessage(`新加入 ${fresh.length} 首，已加载的歌曲不会重复`)
         return fresh
       }
-      if (session === guessSessionRef.current) setFeedMessage('这批推荐已被过滤或与已加载内容重复，可以再试一次')
+      if (session === guessSessionRef.current) setFeedMessage('这批推荐暂无新歌或与已加载内容重复，可以再试一次')
       return []
     })()
       .catch((cause) => {
