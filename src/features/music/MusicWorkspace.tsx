@@ -95,6 +95,7 @@ export default function MusicWorkspace({ children }: { children: ReactNode }) {
     <>
       <aside className="music-studio-sidebar">
         {brand}
+        <span className="music-song-inscription" aria-hidden="true">聆听</span>
         {navigation}
         <div className="music-studio-sidebar__bottom">
           <a href="/music/app" target="_blank" rel="noopener noreferrer"><Download size={16} />获取 App<ArrowUpRight size={14} /></a>
