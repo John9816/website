@@ -7,7 +7,7 @@ import {
   type CSSProperties,
   type TouchEvent,
 } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Popover } from 'antd'
 import {
   AudioLines,
@@ -40,6 +40,7 @@ import { formatDuration } from '../../utils/musicPlayer'
 import '../../styles/now-playing.css'
 // Apple Music 风独立深色皮肤：排在 now-playing 之后覆盖。
 import '../../styles/apple-music.css'
+import '../../styles/music-song.css'
 
 const QUALITY_OPTIONS: Array<{ value: MusicQuality; label: string }> = [
   { value: '128k', label: '128K' },
@@ -110,9 +111,9 @@ export default function NowPlayingPage() {
   currentTimeRef.current = currentTime
 
   const close = useCallback(() => {
-    if (location.key && location.key !== 'default') navigate(-1)
+    if (location.state?.fromPlayer) navigate(-1)
     else navigate('/music', { replace: true })
-  }, [location.key, navigate])
+  }, [location.state, navigate])
 
   const currentRow = useMemo<SongSearchItem | null>(() => {
     if (!current) return null
@@ -294,7 +295,7 @@ export default function NowPlayingPage() {
     if (activeLine) centerLine(activeLine)
   }, [activeLrcIndex, lrcLines, mobileTab])
 
-  if (!current) return <Navigate to="/music" replace />
+  if (!current) return <div className="now-page now-page--empty"><h1>正在播放</h1><p>尚未选择歌曲</p><button type="button" onClick={() => navigate('/music')}>去选一首歌</button></div>
 
   const progressPct = duration ? Math.min(100, (currentTime / duration) * 100) : 0
   const volumePct = muted ? 0 : volume * 100

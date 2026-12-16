@@ -341,7 +341,7 @@ export default function MusicPlayerBar({
   )} / ${formatDuration(duration)}`
   const openFullPlayer = () => {
     setQualityPopoverOpen(false)
-    navigate('/music/now')
+    navigate('/music/now', { state: { fromPlayer: true } })
   }
 
   const qualityPopoverContent = (
@@ -709,6 +709,7 @@ export default function MusicPlayerBar({
             >
               {muted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
             </button>
+            <button type="button" className="ctrl-btn music-player-bar__lyrics-btn" onClick={openFullPlayer} aria-label="查看歌词" title="歌词"><Captions size={17} /></button>
             {renderVolumeTrack('music-player-bar__volume-track')}
             <input
               type="range"

@@ -13,6 +13,7 @@ import '../styles/music-v4.css'
 // 音乐视觉层最后加载，统一主站设计令牌与音乐组件排版。
 import '../styles/apple-music.css'
 import '../styles/music-scroll-layout.css'
+import '../styles/music-song.css'
 
 const MusicPlayerBar = lazy(() => import('../components/MusicPlayerBar'))
 

@@ -375,9 +375,9 @@ export default function MusicDailyPage() {
       <section className="daily-v5__stage" aria-label={copy.title}>
         <div className="daily-song-art">
           {loading ? <Skeleton.Image active /> : songs.length ? (
-            <MusicCover src={songs[0].coverUrl} size={240} rounded={4} loading="eager" />
+            <MusicCover src={player.current?.coverUrl || songs[0].coverUrl} size={240} rounded={4} loading="eager" />
           ) : <div className="daily-song-art__empty"><Headphones size={48} /><span>等待今日的旋律</span></div>}
-          <span className="daily-song-art__caption">今日精选 · {meta.shortDate}</span>
+          <span className="daily-song-art__caption">{player.current ? `${player.current.name || '未知歌曲'} · ${player.current.artist || '未知歌手'}` : `今日精选 · ${meta.shortDate}`}</span>
         </div>
 
         <div className="daily-v5__stage-copy">
