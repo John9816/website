@@ -1,15 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  BookOpen,
-  CarFront,
-  Dumbbell,
   Heart,
-  MoonStar,
   MoreHorizontal,
   Music2,
   Radio,
-  Sparkles,
-  Trophy,
   type LucideIcon,
 } from 'lucide-react'
 import MusicShareAction from '../../components/MusicShareAction'
@@ -74,21 +68,6 @@ export function formatClock(ms?: number, sec?: number) {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-/** 推荐理由：优先用 AI 生成的理由，按「歌名+歌手」匹配；无理由时不编造。 */
-export function matchReason(
-  song: { name?: string | null; artist?: string | null },
-  reasons: Array<{ song: SongSearchItem; reason: string }>,
-) {
-  const name = (song.name ?? '').trim().toLowerCase()
-  const artist = (song.artist ?? '').trim().toLowerCase()
-  const hit = reasons.find((item) => {
-    const n = item.song.name.trim().toLowerCase()
-    const a = item.song.artist.trim().toLowerCase()
-    return n === name && (a === artist || !artist || !a)
-  })
-  return hit?.reason?.trim() || ''
-}
-
 /* ==========================================================================
  * Aurora Live · 共享层
  * 最近搜索沿用既有 localStorage key（music-recent-searches-v1），与
@@ -131,26 +110,6 @@ export function toneForSeed(seed: string): AuroraTone {
   for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
   return AURORA_TONES[hash % AURORA_TONES.length]
 }
-
-/** 主页「场景频道」：内置 lucide 图标 + 极光渐变，链接到站内真实视图，不编造内容。 */
-export type AuroraScene = {
-  id: string
-  name: string
-  desc: string
-  Icon: LucideIcon
-  tone: AuroraTone
-  view: string
-  glyph: 'wave' | 'orb' | 'beam' | 'ring' | 'bloom' | 'ripple'
-}
-
-export const AURORA_SCENES: AuroraScene[] = [
-  { id: 'night', name: '深夜电台', desc: '安静的夜里，留一盏灯给旋律', Icon: MoonStar, tone: 'violet', view: 'roaming', glyph: 'orb' },
-  { id: 'commute', name: '通勤路上', desc: '把拥挤的路途交给节拍', Icon: CarFront, tone: 'blue', view: 'roaming', glyph: 'wave' },
-  { id: 'focus', name: '专注时刻', desc: '低干扰的旋律，陪你进入心流', Icon: BookOpen, tone: 'green', view: 'roaming', glyph: 'beam' },
-  { id: 'workout', name: '运动燃点', desc: '提速心跳，把步频交给鼓点', Icon: Dumbbell, tone: 'coral', view: 'roaming', glyph: 'ring' },
-  { id: 'chart', name: '热门榜单', desc: '大家都在听的此刻流行', Icon: Trophy, tone: 'amber', view: 'toplist', glyph: 'bloom' },
-  { id: 'fresh', name: '新歌速递', desc: '刚上架的声音，先听为快', Icon: Sparkles, tone: 'pink', view: 'new', glyph: 'ripple' },
-]
 
 /**
  * 封面：底层永远是「极光渐变 + 音符」兜底，远程图只作为增强层覆盖。

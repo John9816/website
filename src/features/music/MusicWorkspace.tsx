@@ -55,7 +55,7 @@ export default function MusicWorkspace({ children }: { children: ReactNode }) {
   }
   const warm = (target: MusicView) => {
     if (!auth.token) return
-    if (target === 'discover' || target === 'roaming') void qishuiDiscovery().catch(() => {})
+    if (target === 'discover') void qishuiDiscovery().catch(() => {})
     if (target === 'toplist') void musicToplist('qq').catch(() => {})
   }
 

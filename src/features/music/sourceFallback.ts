@@ -54,11 +54,6 @@ function textSimilarity(a: string, b: string): number {
   return Math.max(0, 1 - prev[b.length] / max)
 }
 
-export interface FallbackCandidate<T extends { name: string; artist?: string }> {
-  song: T
-  score: number
-}
-
 /**
  * Score a candidate against a source song by normalised title + artist.
  * Title carries most of the weight; a matching artist is a strong tie-breaker.

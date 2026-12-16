@@ -152,19 +152,6 @@ async function enforceCap(db: IDBDatabase, maxBytes: number): Promise<void> {
   }
 }
 
-/** Remove one cached entry (e.g. on auth change). */
-export async function deleteStoredAudio(key: string): Promise<void> {
-  try {
-    const db = await openDb()
-    const tx = db.transaction(STORE, 'readwrite')
-    tx.objectStore(STORE).delete(key)
-    await txDone(tx)
-    db.close()
-  } catch {
-    // ignore
-  }
-}
-
 /** Clear all cached audio (auth session change). */
 export async function clearStoredAudio(): Promise<void> {
   try {

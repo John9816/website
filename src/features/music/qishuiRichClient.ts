@@ -500,22 +500,6 @@ async function loadPersistedRichPlayback(key: string): Promise<RichPlayback | nu
   return { url: URL.createObjectURL(new Blob([plain], { type: 'audio/mp4' })), bytes: plain.byteLength }
 }
 
-/**
- * Fetches the still-encrypted Qishui track from `directUrl` (upstream CDN), decrypts it
- * client-side, and returns a Blob URL the <audio> element can play. Throws on any failure
- * so the caller can fall back to the local stream URL.
- *
- * Prefer {@link ensureRichPlayback} for normal playback: it caches the decrypted Blob URL so
- * replaying / skipping back / prefetched next tracks start with no fetch or decrypt at all.
- */
-export async function resolveQishuiRichPlayback(
-  directUrl: string,
-  playAuth: string,
-  signal?: AbortSignal,
-): Promise<string> {
-  return (await fetchDecryptRichPlayback(directUrl, playAuth, signal)).url
-}
-
 // ---- Decrypted Blob URL cache (LRU) -------------------------------------------------------
 //
 // The plaintext bytes do not depend on the signed directUrl, so a cached Blob URL stays valid

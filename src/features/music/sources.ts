@@ -36,19 +36,6 @@ export function musicPlaybackError(source: MusicSourceId, error: unknown): strin
   return detail?.message || '播放失败，请稍后重试'
 }
 
-/** 已验证的黑源能力；个人音乐漫游需要扫码绑定。 */
-export const QISHUI_CAPABILITIES = {
-  supported: [
-    '歌曲 / 歌单 / 歌手 / 专辑搜索',
-    '歌词（LRC + YRC）',
-    '搜索建议、歌单详情与分享链接导入',
-    '专辑详情、歌手歌曲与歌手专辑',
-  ],
-  conditional: ['播放需要本站会员及服务端解析配置；个人音乐漫游需要扫码绑定'],
-  discovery: ['榜单 / 推荐歌单 / 新歌：提供基于真实搜索的「搜索发现」'],
-  unsupported: [],
-} as const
-
 /** 榜单 / 推荐 / 新歌视图的显式标注，避免把搜索结果误认为官方榜单。 */
 export const QISHUI_DISCOVERY_NOTE =
   '此处为基于真实搜索的「搜索发现」。官方歌曲推荐和个人音乐漫游可在发现页使用。'

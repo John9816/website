@@ -271,13 +271,6 @@ export const deleteMusicFavorite = (source: MusicSourceId, songId: string) =>
     query: { source, songId },
   })
 
-export const getMusicFavoriteStatus = (source: MusicSourceId, songId: string) =>
-  request<MusicFavoriteStatusView[]>('/api/user/music/favorites/status', {
-    method: 'POST',
-    auth: true,
-    body: { source, songIds: [songId] },
-  }).then((items) => items[0] ?? { source, songId, liked: false, favoriteId: null })
-
 export const getMusicFavoriteStatuses = (source: MusicSourceId, songIds: string[]) =>
   request<MusicFavoriteStatusView[]>('/api/user/music/favorites/status', {
     method: 'POST',
