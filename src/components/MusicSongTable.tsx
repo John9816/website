@@ -147,7 +147,7 @@ function MusicSongTable({
           {
             title: '#',
             width: 52,
-            render: (_value, _row, index) => (page - 1) * pageSize + index + 1,
+            render: (_value, _row, index) => <span className="music-scroll-ledger__number">{String((page - 1) * pageSize + index + 1).padStart(2, '0')}</span>,
           },
           {
             title: '歌曲',
@@ -176,27 +176,6 @@ function MusicSongTable({
                     {name}
                   </div>
                   <Typography.Text type="secondary" style={{ fontSize: 13, opacity: 0.8 }}>
-                    {row.artist
-                      ? splitArtistNames(row.artist).map((artist, index) => (
-                          <span key={`${row.source}:${row.id}:artist:${artist}`}>
-                            {index > 0 ? ' / ' : null}
-                            <button
-                              type="button"
-                              className="music-inline-link"
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                openArtist(
-                                  row.source,
-                                  row.artistIds?.[index] ?? (index === 0 ? row.artistId : undefined),
-                                  artist,
-                                )
-                              }}
-                            >
-                              {artist}
-                            </button>
-                          </span>
-                        ))
-                      : null}
                     {row.album ? (
                       <>
                         {' · '}
@@ -221,9 +200,33 @@ function MusicSongTable({
             ),
           },
           {
-            title: '来源',
-            width: 92,
-            render: (_value, row) => sourceLabel(row.source),
+            title: '歌手',
+            width: '24%',
+            render: (_value, row) => (
+              <div className="music-scroll-ledger__artist">
+                    {row.artist
+                      ? splitArtistNames(row.artist).map((artist, index) => (
+                          <span key={`${row.source}:${row.id}:artist:${artist}`}>
+                            {index > 0 ? ' / ' : null}
+                            <button
+                              type="button"
+                              className="music-inline-link"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                openArtist(
+                                  row.source,
+                                  row.artistIds?.[index] ?? (index === 0 ? row.artistId : undefined),
+                                  artist,
+                                )
+                              }}
+                            >
+                              {artist}
+                            </button>
+                          </span>
+                        ))
+                      : null}
+              </div>
+            ),
           },
           {
             title: '时长',
@@ -298,6 +301,7 @@ function MusicSongTable({
           <div className="music-song-row__copy"><button type="button" className="music-song-row__title" onClick={e=>{e.stopPropagation();handleRowActivate(row)}}>{row.name}</button><button type="button" className="music-song-row__artist" onClick={e=>{e.stopPropagation();openArtist(row.source,row.artistId,row.artist || '')}}>{row.artist || '未知歌手'}<span> · {sourceLabel(row.source).replace('（黑源）','')}</span></button></div>
           <button type="button" className="music-studio-icon" aria-label={isPlayingRow(row)&&isPlaying?'暂停':'播放'} disabled={isLoadingRow(row)} onClick={e=>{e.stopPropagation();handleRowActivate(row)}}>{isLoadingRow(row)?<Loader2 size={19} className="ctrl-btn__spinner"/>:isPlayingRow(row)&&isPlaying?<Pause size={19}/>:<Play size={19}/>}</button>
           {renderActions && <div onClick={e=>e.stopPropagation()}><Popover trigger="click" placement="topRight" content={<div className="music-song-actions-popover" aria-label={`${row.name}操作`}><MusicQueueActions song={row}/>{renderActions(row)}</div>}><button type="button" className="music-studio-icon" aria-label={`更多操作：${row.name}`}><MoreHorizontal size={20}/></button></Popover></div>}
+          <span className="music-scroll-ledger__duration">{formatDuration(row.durationSec)}</span>
           <span className="music-song-row__number">{(page-1)*pageSize+index+1}</span>
         </div>)}
       </div> : <Table<SongSearchItem>

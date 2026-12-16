@@ -389,6 +389,10 @@ export default function MusicRoamingPage() {
                 <div className="roam-v4-progress__bar"><span style={{ width: `${progress}%` }} /></div>
                 <small>第 {currentIndex + 1} / {queue.length || '—'} 首 · 本批 {progress}%</small>
               </div>
+
+            </div>
+          </div>
+
               <div className="roam-v4-controls">
                 <Button className="roam-song-skip" icon={<ThumbsDown size={18} />} disabled={!player.canNext} onClick={player.playNext} title="跳过当前歌曲">不喜欢 · 跳过</Button>
                 {player.current && <span className="roam-song-favorite" aria-label="喜欢与更多操作">{renderActions(player.current)}</span>}
@@ -400,8 +404,6 @@ export default function MusicRoamingPage() {
                 <Button icon={<RefreshCw size={16} />} loading={player.roamingBusy}
                   disabled={!active.hasMore || player.roamingBusy} onClick={() => void player.nextRoaming()}>换一批</Button>
               </div>
-            </div>
-          </div>
 
           {nextUp && (
             <div className="roam-v4-next" aria-label="接下来播放">
@@ -431,8 +433,9 @@ export default function MusicRoamingPage() {
                     <button type="button" className="roam-v4-queue__main"
                       onClick={() => void player.playPlaylist(queue, index)} aria-label={`播放 ${song.name}`}>
                       <RoamCover src={song.coverUrl} seed={songKey(song)} size={48} rounded={9} />
-                      <span className="roam-v4-queue__copy"><strong>{song.name}</strong><small>{song.artist}</small></span>
+                      <span className="roam-v4-queue__copy"><strong>{song.name}</strong></span>
                     </button>
+                    <span className="music-scroll-queue__artist">{song.artist || '—'}</span>
                     <span className="roam-v4-queue__state">
                       {state === 'now' ? (player.playLoading ? '正在加载' : player.isPlaying ? '正在播放' : '已暂停') : state === 'played' ? '已听过' : '即将播放'}
                     </span>

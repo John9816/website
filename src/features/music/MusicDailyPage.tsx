@@ -356,16 +356,7 @@ export default function MusicDailyPage() {
         </div>
       </header>
 
-      <nav className="daily-v5__sources" aria-label="推荐来源">
-        {SOURCE_OPTIONS.map(({ id, label, detail, Icon }) => (
-          <button type="button" key={id} className={source === id ? 'is-active' : ''} onClick={() => source !== id && setSource(id)} aria-pressed={source === id}>
-            <span className="daily-v5__source-icon"><Icon size={20} /></span>
-            <span><strong>{label}</strong><small>{detail}</small></span>
-            {id === 'qq-guess' ? <InfinityIcon className="daily-v5__source-tail" size={19} /> : <ChevronRight className="daily-v5__source-tail" size={16} />}
-          </button>
-        ))}
-      </nav>
-
+      <div className="music-scroll-daily__composition">
       <section className="daily-v5__stage" aria-label={copy.title}>
         <div className="daily-song-art">
           {loading ? <Skeleton.Image active /> : songs.length ? (
@@ -408,7 +399,7 @@ export default function MusicDailyPage() {
             <div className="daily-v5__skeleton"><Skeleton active paragraph={{ rows: 8 }} /></div>
           ) : songs.length ? (
             <div className="daily-v5__tracks" aria-busy={player.playLoading}>
-              <div className="daily-song-columns" aria-hidden="true"><span>#</span><span>歌曲 / 歌手</span><span>专辑</span><span>时长</span><span>操作</span></div>
+              <div className="daily-song-columns" aria-hidden="true"><span>#</span><span>歌名</span><span>歌手</span><span>时长</span><span>操作</span></div>
               {songs.map((song, index) => {
                 const isCurrent = !!player.current && songKey(player.current) === songKey(song)
                 return (
@@ -416,9 +407,9 @@ export default function MusicDailyPage() {
                     <span className="daily-v5__track-no">{isCurrent && player.isPlaying ? <AudioLines size={16} /> : String(index + 1).padStart(2, '0')}</span>
                     <button type="button" className="daily-v5__track-main" onClick={() => playAt(songs, index, source === 'qq-guess')} aria-label={`播放 ${song.name}`}>
                       <span className="daily-v5__track-cover"><MusicCover src={song.coverUrl} size={48} rounded={10} loading="lazy" /><i><Play size={14} fill="currentColor" /></i></span>
-                      <span className="daily-v5__track-info"><strong>{song.name}</strong><small>{song.artist}</small>{isCurrent && <em className="daily-song-state" role="status">{player.playLoading ? '正在加载…' : player.isPlaying ? '正在播放' : '已暂停'}</em>}</span>
+                      <span className="daily-v5__track-info"><strong>{song.name}</strong><small>{song.album || '—'}</small>{isCurrent && <em className="daily-song-state" role="status">{player.playLoading ? '正在加载…' : player.isPlaying ? '正在播放' : '已暂停'}</em>}</span>
                     </button>
-                    <span className="daily-v5__track-album">{song.album || '—'}</span>
+                    <span className="daily-v5__track-album">{song.artist || '—'}</span>
                     <span className="daily-v5__track-duration">{formatClock(song.durationMs, song.durationSec)}</span>
                     <span className="daily-v5__track-ops">{renderActions(song)}</span>
                   </article>
@@ -438,6 +429,23 @@ export default function MusicDailyPage() {
             </div>
           )}
         </section>
+
+      </div>
+      </div>
+
+      <section className="music-scroll-daily__playlists" aria-label="推荐歌单">
+        <h2>歌单长卷</h2>
+      <nav className="daily-v5__sources" aria-label="推荐歌单来源">
+        {SOURCE_OPTIONS.map(({ id, label, detail, Icon }) => (
+          <button type="button" key={id} className={source === id ? 'is-active' : ''} onClick={() => source !== id && setSource(id)} aria-pressed={source === id}>
+            <span className="daily-v5__source-icon"><MusicCover src={songs[0]?.coverUrl} size={160} rounded={4} /><Icon size={20} /></span>
+            <span><strong>{label}</strong><small>{detail}</small></span>
+            {id === 'qq-guess' ? <InfinityIcon className="daily-v5__source-tail" size={19} /> : <ChevronRight className="daily-v5__source-tail" size={16} />}
+          </button>
+        ))}
+      </nav>
+
+      </section>
 
         <aside className="daily-v5__sidebar">
           <section className="daily-v5__history" aria-label="继续聆听">
@@ -465,7 +473,6 @@ export default function MusicDailyPage() {
             </div>
           </section>
         </aside>
-      </div>
 
       {searchOpen && (
         <div className="ab-search" role="dialog" aria-modal="true" aria-label="搜索音乐"
