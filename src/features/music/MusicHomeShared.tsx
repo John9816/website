@@ -5,6 +5,7 @@ import {
   Dumbbell,
   Heart,
   MoonStar,
+  MoreHorizontal,
   Music2,
   Radio,
   Sparkles,
@@ -26,6 +27,8 @@ export function useSongActions(songs: SongSearchItem[]) {
         type="button"
         className={`music-icon-action${favorites.isFavorite(song) ? ' is-active' : ''}`}
         disabled={favorites.isFavoriteLoading(song)}
+        aria-pressed={favorites.isFavorite(song)}
+        title={favorites.isFavorite(song) ? '取消喜欢' : '加入喜欢'}
         aria-label={favorites.isFavorite(song) ? '取消喜欢' : '加入喜欢'}
         onClick={(event) => {
           event.stopPropagation()
@@ -37,8 +40,13 @@ export function useSongActions(songs: SongSearchItem[]) {
           fill={favorites.isFavorite(song) ? 'currentColor' : 'none'}
         />
       </button>
-      <MusicQueueActions song={song} />
-      <MusicShareAction song={song} />
+      <details className="music-song-more">
+        <summary aria-label={`更多操作：${song.name}`} title="更多操作"><MoreHorizontal size={18} /></summary>
+        <div className="music-song-more__panel" aria-label={`${song.name}操作`}>
+          <MusicQueueActions song={song} />
+          <MusicShareAction song={song} />
+        </div>
+      </details>
     </>
   )
   return { favorites, renderActions }

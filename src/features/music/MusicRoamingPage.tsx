@@ -23,6 +23,7 @@ import {
   Sparkles,
   Square,
   Trophy,
+  ThumbsDown,
   Waves,
   type LucideIcon,
 } from 'lucide-react'
@@ -223,10 +224,10 @@ export default function MusicRoamingPage() {
   const headTitle = active ? '正在漫游' : ready ? '现在，想听点什么？' : '让音乐自己往前走'
 
   return (
-    <div className="music-roam-v4">
+    <div className="music-roam-v4 roam-song-layout">
       <header className="roam-v4-head">
         <div className="roam-v4-head__copy">
-          <h1>{headTitle}</h1>
+          <span className="roam-song-kicker">音乐漫游 · 随心而行</span><h1>{headTitle}</h1><p>选一种心情，把接下来的时间交给音乐。</p>
         </div>
         <div className="roam-v4-head__ops">
           <span className={`roam-v4-status${active ? ' is-live' : ready ? ' is-ready' : ''}`}>
@@ -358,7 +359,9 @@ export default function MusicRoamingPage() {
         /* 状态三：漫游中 —— 正在播放 + 待播队列 */
         <section className="roam-v4-journey ab-journey" aria-label="正在漫游">
           <div className="ab-stage">
-            <span className="ab-stage__glow" aria-hidden="true" />
+            <div className="roam-song-atmosphere" aria-hidden="true" key={player.current ? songKey(player.current) : 'atmosphere'}>
+              <RoamCover src={player.current?.coverUrl} seed={player.current ? songKey(player.current) : 'roam'} size={560} />
+            </div>
             <div className="ab-stage__status">
               <span><Radio size={14} /> 当前场景 · <strong>{selectedMode?.name || '个人推荐'}</strong></span>
               <span className="ab-stage__count">已漫游 <strong>{currentIndex + 1}</strong> / {queue.length || '—'} 首</span>
@@ -371,28 +374,31 @@ export default function MusicRoamingPage() {
               <RoamCover
                 src={player.current?.coverUrl}
                 seed={player.current ? songKey(player.current) : selectedMode?.id || 'roam'}
-                size={208}
-                rounded={18}
+                size={300}
+                rounded={4}
                 loading="eager"
               />
             </div>
-            <div className="roam-v4-now__copy">
+            <div key={player.current ? `info:${songKey(player.current)}` : 'info'} className="roam-v4-now__copy">
               <span className="roam-v4-now__scene"><Compass size={15} />{selectedMode?.name || '个人推荐'}</span>
               <h2>{player.current?.name || '准备下一首'}</h2>
               <p>{player.current?.artist || '漫游正在为你挑选歌曲'}</p>
+              {player.current?.album && <p className="roam-song-album">专辑 · {player.current.album}</p>}
+              <span className="roam-song-playing" role="status">{player.playLoading || player.roamingBusy ? '正在寻找下一段旋律…' : player.isPlaying ? '正在播放' : '已暂停'}</span>
               <div className="roam-v4-progress">
                 <div className="roam-v4-progress__bar"><span style={{ width: `${progress}%` }} /></div>
                 <small>第 {currentIndex + 1} / {queue.length || '—'} 首 · 本批 {progress}%</small>
               </div>
               <div className="roam-v4-controls">
+                <Button className="roam-song-skip" icon={<ThumbsDown size={18} />} disabled={!player.canNext} onClick={player.playNext} title="跳过当前歌曲">不喜欢 · 跳过</Button>
+                {player.current && <span className="roam-song-favorite" aria-label="喜欢与更多操作">{renderActions(player.current)}</span>}
                 <Button type="primary" icon={player.isPlaying ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
-                  onClick={player.togglePlay} disabled={!player.current}>
+                  onClick={player.togglePlay} loading={player.playLoading} disabled={!player.current}>
                   {player.isPlaying ? '暂停' : '继续'}
                 </Button>
                 <Button icon={<SkipForward size={16} />} disabled={!player.canNext} onClick={player.playNext}>下一首</Button>
                 <Button icon={<RefreshCw size={16} />} loading={player.roamingBusy}
                   disabled={!active.hasMore || player.roamingBusy} onClick={() => void player.nextRoaming()}>换一批</Button>
-                <Button icon={<Square size={15} />} onClick={player.stopRoaming}>结束</Button>
               </div>
             </div>
           </div>
@@ -413,6 +419,7 @@ export default function MusicRoamingPage() {
               <h2>漫游队列 <span>{queue.length}</span></h2>
               <span className="roam-v4-queue__hint">{active.hasMore ? '播完自动续接' : '本批已到末尾'}</span>
             </div>
+            {!queue.length && <div className="roam-song-empty"><Music2 size={32} /><p>{player.roamingBusy ? '正在为你准备漫游队列…' : '这一段暂时没有歌曲，试试换一批。'}</p></div>}
             <ol className="roam-v4-queue__list">
               {queue.map((song: SongSearchItem, index: number) => {
                 const state = index < currentIndex ? 'played' : index === currentIndex ? 'now' : 'next'
@@ -427,7 +434,7 @@ export default function MusicRoamingPage() {
                       <span className="roam-v4-queue__copy"><strong>{song.name}</strong><small>{song.artist}</small></span>
                     </button>
                     <span className="roam-v4-queue__state">
-                      {state === 'now' ? '正在播放' : state === 'played' ? '已听过' : '即将播放'}
+                      {state === 'now' ? (player.playLoading ? '正在加载' : player.isPlaying ? '正在播放' : '已暂停') : state === 'played' ? '已听过' : '即将播放'}
                     </span>
                     <span className="roam-v4-queue__ops">{renderActions(song)}</span>
                     <span className="roam-v4-queue__dur">{formatClock(song.durationMs, song.durationSec)}</span>

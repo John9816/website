@@ -340,11 +340,11 @@ export default function MusicDailyPage() {
   ]
 
   return (
-    <div className={`music-daily daily-v5${source === 'qq-guess' ? ' is-endless' : ''}`}>
+    <div className={`music-daily daily-v5 daily-song-layout${source === 'qq-guess' ? ' is-endless' : ''}`}>
       <header className="daily-v5__header">
         <div>
           <span className="daily-v5__date"><CalendarDays size={14} />{meta.dateLabel} · {meta.weekday}</span>
-          <h1>每日推荐<span aria-hidden="true">.</span></h1>
+          <h1>每日推荐</h1>
           <p>{username ? `${username}，今天也留一点时间给音乐。` : '从一首喜欢的歌开始，慢慢发现更多。'}</p>
         </div>
         <div className="daily-v5__header-ops">
@@ -367,14 +367,11 @@ export default function MusicDailyPage() {
       </nav>
 
       <section className="daily-v5__stage" aria-label={copy.title}>
-        <div className="daily-v5__art" aria-hidden="true">
-          <span className="daily-v5__art-orbit" />
-          {songs.length ? songs.slice(0, 3).map((song, index) => (
-            <span className={`daily-v5__cover daily-v5__cover--${index}`} key={songKey(song)}>
-              <MusicCover src={song.coverUrl} size={index === 0 ? 220 : 168} rounded={index === 0 ? 24 : 20} loading="eager" />
-            </span>
-          )) : <div className="daily-v5__art-empty"><Headphones size={54} /></div>}
-          <span className="daily-v5__art-caption"><AudioLines size={14} /> MADE FOR YOU</span>
+        <div className="daily-song-art">
+          {loading ? <Skeleton.Image active /> : songs.length ? (
+            <MusicCover src={songs[0].coverUrl} size={240} rounded={4} loading="eager" />
+          ) : <div className="daily-song-art__empty"><Headphones size={48} /><span>等待今日的旋律</span></div>}
+          <span className="daily-song-art__caption">今日精选 · {meta.shortDate}</span>
         </div>
 
         <div className="daily-v5__stage-copy">
@@ -382,7 +379,7 @@ export default function MusicDailyPage() {
           <h2>{copy.title}</h2>
           <p>{copy.description}</p>
           <div className="daily-v5__stage-actions">
-            <button type="button" className="daily-v5__play" onClick={playDaily} disabled={!songs.length || (currentInFeed && player.playLoading)}>
+            <button type="button" className="daily-v5__play" aria-busy={currentInFeed && player.playLoading} onClick={playDaily} disabled={!songs.length || (currentInFeed && player.playLoading)}>
               <span>{currentInFeed && player.isPlaying ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}</span>
               {currentInFeed ? (player.isPlaying ? '暂停播放' : '继续播放') : source === 'qq-guess' ? '开始连续播放' : '播放全部'}
             </button>
@@ -394,17 +391,6 @@ export default function MusicDailyPage() {
             <span>{source === 'qq-guess' ? <><InfinityIcon size={17} />持续补歌</> : <><CalendarDays size={15} />每日更新</>}</span>
           </div>
         </div>
-
-        <aside className="daily-v5__preview" aria-label="推荐抢先看">
-          <div><span>推荐抢先看</span><small>{source === 'qq-guess' ? '点击任意一首开始连续播放' : '点击单曲立即播放'}</small></div>
-          {loading && !songs.length ? <Skeleton active paragraph={{ rows: 3 }} title={false} /> : songs.slice(0, 3).map((song, index) => (
-            <button type="button" key={songKey(song)} onClick={() => playAt(songs, index, source === 'qq-guess')}>
-              <MusicCover src={song.coverUrl} size={42} rounded={10} loading="eager" />
-              <span><strong>{song.name}</strong><small>{song.artist}</small></span>
-              <Play size={14} fill="currentColor" />
-            </button>
-          ))}
-        </aside>
       </section>
 
       <div className="daily-v5__layout">
@@ -421,15 +407,16 @@ export default function MusicDailyPage() {
           {error ? <Alert type="warning" showIcon message={error} action={<Button onClick={reload}>重试</Button>} /> : loading && !songs.length ? (
             <div className="daily-v5__skeleton"><Skeleton active paragraph={{ rows: 8 }} /></div>
           ) : songs.length ? (
-            <div className="daily-v5__tracks">
+            <div className="daily-v5__tracks" aria-busy={player.playLoading}>
+              <div className="daily-song-columns" aria-hidden="true"><span>#</span><span>歌曲 / 歌手</span><span>专辑</span><span>时长</span><span>操作</span></div>
               {songs.map((song, index) => {
                 const isCurrent = !!player.current && songKey(player.current) === songKey(song)
                 return (
-                  <article key={songKey(song)} className={`daily-v5__track${isCurrent ? ' is-current' : ''}`}>
+                  <article aria-current={isCurrent ? 'true' : undefined} key={songKey(song)} className={`daily-v5__track${isCurrent ? ' is-current' : ''}${isCurrent && player.playLoading ? ' is-loading' : ''}`}>
                     <span className="daily-v5__track-no">{isCurrent && player.isPlaying ? <AudioLines size={16} /> : String(index + 1).padStart(2, '0')}</span>
                     <button type="button" className="daily-v5__track-main" onClick={() => playAt(songs, index, source === 'qq-guess')} aria-label={`播放 ${song.name}`}>
                       <span className="daily-v5__track-cover"><MusicCover src={song.coverUrl} size={48} rounded={10} loading="lazy" /><i><Play size={14} fill="currentColor" /></i></span>
-                      <span className="daily-v5__track-info"><strong>{song.name}</strong><small>{song.artist}</small></span>
+                      <span className="daily-v5__track-info"><strong>{song.name}</strong><small>{song.artist}</small>{isCurrent && <em className="daily-song-state" role="status">{player.playLoading ? '正在加载…' : player.isPlaying ? '正在播放' : '已暂停'}</em>}</span>
                     </button>
                     <span className="daily-v5__track-album">{song.album || '—'}</span>
                     <span className="daily-v5__track-duration">{formatClock(song.durationMs, song.durationSec)}</span>
@@ -438,7 +425,7 @@ export default function MusicDailyPage() {
                 )
               })}
             </div>
-          ) : <Empty description="今天还没有推荐，搜索一位喜欢的歌手吧" />}
+          ) : <div className="daily-song-empty"><Empty description="今天还没有推荐，找一首喜欢的歌吧" /><Button onClick={reload}>重新获取</Button><Button onClick={openSearch}>搜索歌曲</Button></div>}
 
           {source === 'qq-guess' && songs.length > 0 && (
             <div className="daily-v5__feed-more">
