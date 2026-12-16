@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Button, Drawer } from 'antd'
+import { Drawer } from 'antd'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -78,7 +78,6 @@ export default function MusicWorkspace({ children }: { children: ReactNode }) {
             >
               <Icon size={18} />
               <span>{label}</span>
-              {value === 'roaming' && <i aria-label="持续推荐" />}
             </button>
           ))}
         </div>
@@ -97,7 +96,6 @@ export default function MusicWorkspace({ children }: { children: ReactNode }) {
     <>
       <aside className="music-studio-sidebar">
         <div className="music-scroll-spine__brand">{brand}</div>
-        <span className="music-song-inscription" aria-hidden="true">聆听</span>
         {navigation}
         <div className="music-studio-sidebar__bottom">
           <a href="/music/app" target="_blank" rel="noopener noreferrer"><Download size={16} />获取 App<ArrowUpRight size={14} /></a>
@@ -140,9 +138,6 @@ export default function MusicWorkspace({ children }: { children: ReactNode }) {
           <div className="music-studio-tools">
             {/* 换肤与账户入口统一由主站顶栏提供，这里只保留音乐专属的外观设置，避免重复控件。 */}
             <MusicAppearanceMenu />
-            {!auth.token && (
-              <Button type="primary" onClick={() => navigate('/login', { state: { from: location.pathname + location.search } })}>登录</Button>
-            )}
           </div>
           </div>
         </header>
