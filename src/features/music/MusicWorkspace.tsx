@@ -15,7 +15,6 @@ import { musicToplist, qishuiDiscovery } from '../../api/music'
 import MusicSearchInput from '../../components/MusicSearchInput'
 import BeianFooter from '../../components/BeianFooter'
 import MusicAppearanceMenu from './MusicAppearanceMenu'
-import { dailyMeta } from './MusicHomeShared'
 
 /** Dedicated music application shell: one navigation column, one content column. */
 export default function MusicWorkspace({ children }: { children: ReactNode }) {
@@ -27,7 +26,6 @@ export default function MusicWorkspace({ children }: { children: ReactNode }) {
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLDivElement>(null)
   const view = isMusicView(params.get('view')) ? (params.get('view') as MusicView) : 'discover'
-  const meta = dailyMeta()
   const detail = location.pathname !== '/music'
   const source = isMusicSourceId(params.get('source'))
     ? (params.get('source')! as import('../../types').MusicSourceId)
@@ -115,7 +113,7 @@ export default function MusicWorkspace({ children }: { children: ReactNode }) {
                 <ArrowLeft size={20} />
               </button>
             ) : (
-              <div className="music-scroll-banner__title"><small>{meta.dateLabel} · {meta.weekday}</small><h1 className="music-studio-section">{MUSIC_VIEWS.find((item) => item.value === view)?.label}</h1><p>{auth.username ? `${auth.username}，且听一曲。` : '且听一曲，静候清音。'}</p></div>
+              <div className="music-scroll-banner__title"><h1 className="music-studio-section">{MUSIC_VIEWS.find((item) => item.value === view)?.label}</h1></div>
             )}
             <Link to="/music" className="music-studio-mobile-brand"><AudioLines size={19} /><strong>DuckMusic</strong></Link>
           </div>
