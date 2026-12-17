@@ -135,7 +135,7 @@ export default function NowPlayingPage() {
   }, [current, currentIndex, playlist])
 
   const availableQualities = currentRow?.availableQualities?.length
-    ? QUALITY_OPTIONS.filter((item) => currentRow.availableQualities!.includes(item.value))
+    ? QUALITY_OPTIONS
     : QUALITY_OPTIONS
 
   const queueItems = useMemo(() => {
