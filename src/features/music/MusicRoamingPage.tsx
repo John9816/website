@@ -300,7 +300,7 @@ export default function MusicRoamingPage() {
 
       {loading && !account ? (
         <section className="roam-loading-card" aria-label="加载中">
-          <Skeleton active paragraph={{ rows: 5 }} />
+          <MusicSkeleton rows={5} />
         </section>
       ) : !ready ? (
         /* ---------- 状态一：未连接（素笺玉璧引音） ---------- */

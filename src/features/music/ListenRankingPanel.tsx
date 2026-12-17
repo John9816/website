@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Segmented, Spin } from 'antd'
+import { MusicEmpty, MusicSkeleton } from './MusicSkeleton'
 import { Crown, Headphones, RefreshCw, TrendingUp, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { musicListeningRanking, myListeningTime } from '../../api/music'
@@ -157,20 +158,14 @@ export default function ListenRankingPanel() {
       </div>
 
       {loading && !ranking ? (
-        <div className="listen-rank__state">
-          <Headphones size={26} />
-          <span>正在加载榜单…</span>
-        </div>
+<MusicSkeleton rows={6} />
       ) : error && !ranking ? (
         <div className="listen-rank__state">
           <span>{error}</span>
           <button type="button" onClick={() => void load()}>重试</button>
         </div>
       ) : !ranking || ranking.items.length === 0 ? (
-        <div className="listen-rank__state">
-          <Headphones size={26} />
-          <span>暂无听歌记录，快去听歌上榜吧</span>
-        </div>
+<MusicEmpty title="暂无听歌记录" hint="快去听歌上榜吧" />
       ) : (
         <>
           <p className="listen-rank__hint">

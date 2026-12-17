@@ -1,0 +1,46 @@
+/* 五项：取色玻璃 / 骨架空状态 / 报告 / DailyMix，宋式月白+天青 */
+.music-player-bar{backdrop-filter:blur(18px) saturate(1.4);background:linear-gradient(120deg,rgba(var(--dominant-rgb,148,178,168),.20),rgba(251,252,249,.72))!important}
+.now-page{background:radial-gradient(60% 50% at 30% 20%,rgba(var(--cover-rgb,148,178,168),.28),transparent 70%),radial-gradient(50% 40% at 80% 90%,rgba(var(--cover-rgb,148,178,168),.16),transparent 70%),#f7f8f4!important;transition:background .8s}
+.music-skeleton{display:grid;gap:14px;padding:20px}
+.music-skeleton__row{display:flex;gap:14px;align-items:center}
+.music-skeleton__cover{width:52px;height:52px;border-radius:8px;background:linear-gradient(100deg,#e8ece7 40%,#f4f6f2 50%,#e8ece7 60%);background-size:200% 100%;animation:music-shimmer 1.4s infinite}
+.music-skeleton__lines{flex:1;display:grid;gap:8px}
+.music-skeleton__lines i{height:12px;border-radius:6px;background:linear-gradient(100deg,#e8ece7 40%,#f4f6f2 50%,#e8ece7 60%);background-size:200% 100%;animation:music-shimmer 1.4s infinite}
+.music-skeleton__lines i.is-short{width:45%}
+@keyframes music-shimmer{to{background-position:-200% 0}}
+.music-empty{display:grid;justify-items:center;gap:8px;padding:56px 20px;color:#6b746f;text-align:center}
+.music-empty svg{width:72px;color:#9db4aa}
+.music-empty strong{color:#252b28;font-size:16px}
+.music-report{padding:24px;display:grid;gap:20px;color:#252b28}
+.music-report__head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:12px}
+.music-report__head h2{margin:0;font-size:26px;letter-spacing:.08em}
+.music-report__head p{margin:6px 0 0;color:#6b746f}
+.music-report__periods{display:flex;gap:6px}
+.music-report__periods button{border:1px solid rgba(37,43,40,.16);background:#fbfcf9;border-radius:999px;padding:6px 16px;cursor:pointer;color:#252b28}
+.music-report__periods button.is-active{background:#567266;color:#fff;border-color:#567266}
+.music-report__grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:800px){.music-report__grid{grid-template-columns:1fr}}
+.music-report article{background:rgba(251,252,249,.8);border:1px solid rgba(37,43,40,.1);border-radius:12px;padding:18px}
+.music-report h3{margin:0 0 14px;font-size:15px;letter-spacing:.1em}
+.music-report__row{display:flex;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid rgba(37,43,40,.06)}
+.music-report__row em{font-style:normal;color:#b03a2e;width:18px;text-align:center}
+.music-report__row span{flex:1;display:grid}
+.music-report__row small{color:#6b746f}
+.music-report__bars{display:flex;align-items:end;gap:4px;height:120px}
+.music-report__bars span{flex:1;display:grid;justify-items:center;align-items:end;height:100%}
+.music-report__bars i{width:70%;background:linear-gradient(#7fa393,#567266);border-radius:4px 4px 0 0;display:block}
+.music-report__bars small{color:#6b746f;font-size:10px;height:14px}
+.daily-mix{margin:20px 0;padding:18px;border:1px solid rgba(37,43,40,.1);border-radius:12px;background:linear-gradient(120deg,rgba(148,178,168,.14),rgba(251,252,249,.85))}
+.daily-mix__head{display:flex;justify-content:space-between;align-items:center}
+.daily-mix__head h3{margin:0;letter-spacing:.08em}
+.daily-mix__head button{border:none;background:#567266;color:#fff;border-radius:999px;padding:7px 18px;cursor:pointer}
+.daily-mix__list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:14px}
+.daily-mix__item{display:flex;gap:10px;align-items:center;text-align:left;border:none;background:transparent;cursor:pointer;padding:6px;border-radius:8px;color:#252b28}
+.daily-mix__item:hover{background:rgba(86,114,102,.1)}
+.daily-mix__item span{flex:1;display:grid;min-width:0}
+.daily-mix__item b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.daily-mix__item small{color:#6b746f}
+.daily-mix__item em{font-style:normal;font-size:11px;color:#b03a2e;white-space:nowrap}
+.music-appearance__fps{display:flex;gap:6px}
+.music-appearance__fps button{flex:1;border:1px solid rgba(37,43,40,.16);background:#fbfcf9;border-radius:8px;padding:7px 0;cursor:pointer;color:#252b28}
+.music-appearance__fps button.is-active{background:#567266;color:#fff}

@@ -8,6 +8,7 @@ import {
   Search,
   Sparkles,
   Trophy,
+  ChartNoAxesColumn,
 } from 'lucide-react'
 export const MUSIC_VIEWS = [
   { value: 'discover', label: '每日推荐', icon: Compass, group: '探索' },
@@ -25,6 +26,7 @@ export const MUSIC_VIEWS = [
   },
   { value: 'history', label: '历史', icon: History, group: '我的音乐' },
   { value: 'listen-rank', label: '听歌榜', icon: BarChart3, group: '我的音乐' },
+  { value: 'report', label: '听歌报告', icon: ChartNoAxesColumn, group: '我的音乐' },
 ] as const
 export type MusicView = (typeof MUSIC_VIEWS)[number]['value']
 export function isMusicView(value: string | null): value is MusicView {

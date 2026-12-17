@@ -40,6 +40,9 @@ import '../../styles/now-playing.css'
 // 宋式素笺浅色视觉层：排在 now-playing 之后统一覆盖。
 import '../../styles/apple-music.css'
 import '../../styles/music-song.css'
+import '../../styles/music-five.css'
+import { useCoverColor } from './coverColor'
+import type { CSSProperties } from 'react'
 
 const QUALITY_OPTIONS: Array<{ value: MusicQuality; label: string }> = [
   { value: '128k', label: '128K' },
@@ -119,6 +122,7 @@ export default function NowPlayingPage() {
     else navigate('/music', { replace: true })
   }, [location.state, navigate])
 
+  const coverRgb = useCoverColor(current?.coverUrl)
   const currentRow = useMemo<SongSearchItem | null>(() => {
     if (!current) return null
     if (currentIndex >= 0 && playlist[currentIndex]) return playlist[currentIndex]
@@ -575,6 +579,7 @@ export default function NowPlayingPage() {
     <ConfigProvider theme={MUSIC_SONG_ANTD_THEME}>
     <div
       className="now-page"
+      style={coverRgb ? ({ '--cover-rgb': coverRgb } as CSSProperties) : undefined}
       role="dialog"
       aria-modal="true"
       aria-label="正在播放"

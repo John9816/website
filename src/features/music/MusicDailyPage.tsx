@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import {
+  getMusicFavorites,
   getMusicHistory,
   getQqAccount,
   musicSearch,
@@ -35,6 +36,8 @@ import { useAuth } from '../../context/AuthContext'
 import { useMusicBrowse } from '../../context/MusicPlayerContext'
 import type { MusicQuality, SongSearchItem } from '../../types'
 import MusicCover from '../../components/MusicCover'
+import { MusicEmpty, MusicSkeleton } from './MusicSkeleton'
+import { buildDailyMix, type MixEntry } from './dailyMix'
 import {
   AuroraCover,
   HOT_SEARCHES,
@@ -107,6 +110,7 @@ export default function MusicDailyPage() {
   const [source, setSource] = useState<DailySource>('qishui')
   const [sourceCovers, setSourceCovers] = useState<Partial<Record<DailySource, string>>>({})
   const [history, setHistory] = useState<SongSearchItem[]>([])
+  const [mix, setMix] = useState<MixEntry[]>([])
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchKeyword, setSearchKeyword] = useState('')
   const [searchResults, setSearchResults] = useState<SongSearchItem[]>([])
@@ -334,6 +338,15 @@ export default function MusicDailyPage() {
     return () => { window.clearTimeout(timer); controller.abort() }
   }, [searchOpen, searchKeyword, token])
 
+  useEffect(() => {
+    if (!token) { setMix([]); return }
+    let alive = true
+    Promise.allSettled([getMusicHistory(0, 100), getMusicFavorites(0, 100)]).then(([h, f]) => {
+      if (alive) setMix(buildDailyMix(h.status === 'fulfilled' ? h.value.items || [] : [], f.status === 'fulfilled' ? f.value.items || [] : []))
+    })
+    return () => { alive = false }
+  }, [token])
+
   const openSearch = () => {
     scrollRestoreRef.current = window.scrollY
     setRecentSearches(readRecentSearches())
@@ -476,7 +489,7 @@ export default function MusicDailyPage() {
           </div>
 
           {error ? <Alert type="warning" showIcon message={error} action={<Button onClick={reload}>重试</Button>} /> : loading && !songs.length ? (
-            <div className="daily-v5__skeleton"><Skeleton active paragraph={{ rows: 8 }} /></div>
+            <MusicSkeleton rows={8} />
           ) : songs.length ? (
             <div className="daily-v5__tracks" aria-busy={player.playLoading}>
               <div className="daily-song-columns" aria-hidden="true"><span>#</span><span>歌名</span><span>歌手</span><span>时长</span><span>操作</span></div>
@@ -501,7 +514,7 @@ export default function MusicDailyPage() {
                 )
               })}
             </div>
-          ) : <div className="daily-song-empty"><Empty description="今天还没有推荐，找一首喜欢的歌吧" /><Button onClick={reload}>重新获取</Button><Button onClick={openSearch}>搜索歌曲</Button></div>}
+          ) : <MusicEmpty title="今天还没有推荐" hint="找一首喜欢的歌吧" action={<span><Button onClick={reload}>重新获取</Button> <Button onClick={openSearch}>搜索歌曲</Button></span>} />}
 
           {source === 'qq-guess' && songs.length > 0 && (
             <div className="daily-v5__feed-more">
@@ -518,6 +531,20 @@ export default function MusicDailyPage() {
       </div>
       </div>
 
+        {mix.length > 0 && (
+          <section className="daily-mix" aria-label="DailyMix">
+            <div className="daily-mix__head"><h3>DailyMix · 为你混排</h3><button type="button" onClick={() => playOther(mix.map((m) => m.song), 0)}>播放全部</button></div>
+            <div className="daily-mix__list">
+              {mix.map((m, i) => (
+                <button type="button" className="daily-mix__item" key={songKey(m.song)} onClick={() => playOther(mix.map((x) => x.song), i)}>
+                  <MusicCover src={m.song.coverUrl} size={42} rounded={8} />
+                  <span><b>{m.song.name}</b><small>{m.song.artist}</small></span>
+                  <em>{m.reason}</em>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         <aside className="daily-v5__sidebar">
           <section className="daily-v5__history" aria-label="继续聆听">
             <div className="daily-v5__aside-head"><span><History size={17} />继续聆听</span><button type="button" onClick={() => navigate('/music?view=history')}>全部 <ChevronRight size={14} /></button></div>

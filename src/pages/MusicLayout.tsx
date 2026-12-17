@@ -16,6 +16,7 @@ import '../styles/music-v4.css'
 import '../styles/apple-music.css'
 import '../styles/music-scroll-layout.css'
 import '../styles/music-song.css'
+import '../styles/music-five.css'
 
 const MusicPlayerBar = lazy(() => import('../components/MusicPlayerBar'))
 

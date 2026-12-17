@@ -48,6 +48,8 @@ import MusicCover from './MusicCover'
 import MusicShareAction from './MusicShareAction'
 import MusicSongTable from './MusicSongTable'
 import ListenRankingPanel from '../features/music/ListenRankingPanel'
+import MusicReportPage from '../features/music/MusicReportPage'
+import { MusicEmpty, MusicSkeleton } from '../features/music/MusicSkeleton'
 import QqAccountControl from '../features/music/QqAccountControl'
 import {
   qqLibraryLiked,
@@ -1209,9 +1211,7 @@ export default function MusicExplorer() {
                   ))}
                 </div>
               ) : (
-                <div className="music-empty-state">
-                  {toplistLoading ? '正在加载榜单...' : '暂无榜单'}
-                </div>
+                toplistLoading ? <MusicSkeleton rows={6} variant="cards" /> : <MusicEmpty title="暂无榜单" />
               )}
             </>
           )}
@@ -1314,9 +1314,7 @@ export default function MusicExplorer() {
                   </div>
                 </>
               ) : (
-                <div className="music-empty-state">
-                  {playlistLoading ? '正在加载歌单...' : '暂无歌单'}
-                </div>
+                playlistLoading ? <MusicSkeleton rows={6} variant="cards" /> : <MusicEmpty title="暂无歌单" />
               )}
             </>
           )}
@@ -1599,9 +1597,7 @@ export default function MusicExplorer() {
                           </div>
                         </>
                       ) : (
-                        <div className="music-empty-state">
-                          {myPlaylistsLoading ? '正在加载我的歌单...' : '暂无歌单，点击上方按钮导入'}
-                        </div>
+                        myPlaylistsLoading ? <MusicSkeleton rows={6} variant="cards" /> : <MusicEmpty title="暂无歌单，点击上方按钮导入" />
                       )}
                     </>
                   ) : qqActivePlaylist ? (
@@ -1664,9 +1660,7 @@ export default function MusicExplorer() {
                           ))}
                         </div>
                       ) : (
-                        <div className="music-empty-state">
-                          {qqPlaylistsLoading ? '正在加载 QQ 音乐歌单...' : '暂无 QQ 音乐歌单，或尚未绑定 QQ 音乐账号'}
-                        </div>
+                        qqPlaylistsLoading ? <MusicSkeleton rows={6} variant="cards" /> : <MusicEmpty title="暂无 QQ 音乐歌单，或尚未绑定 QQ 音乐账号" />
                       )}
                     </>
                   )}
@@ -1676,6 +1670,7 @@ export default function MusicExplorer() {
           )}
 
           {!showAuthPrompt && view === 'listen-rank' && <ListenRankingPanel />}
+          {!showAuthPrompt && view === 'report' && <MusicReportPage />}
           </div>
     </section>
 

@@ -2,6 +2,20 @@ import { useEffect, useState } from 'react'
 
 const KEY_LIQUID = 'music.appearance.liquid'
 const KEY_MOTION = 'music.appearance.motion'
+const KEY_FPS = 'music.appearance.fps'
+export type MusicFps = 24 | 60 | 120
+export function recommendedFps(): MusicFps {
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+  const cores = navigator.hardwareConcurrency || 4
+  if ((mem && mem <= 4) || cores <= 4) return 24
+  if (cores >= 8 && (!mem || mem >= 8)) return 120
+  return 60
+}
+export const getFps = (): MusicFps => {
+  const v = Number(readEnum(KEY_FPS, ['24','60','120'] as const, String(recommendedFps()) as '24'|'60'|'120'))
+  return (v === 24 || v === 120 ? v : 60) as MusicFps
+}
+export const setFps = (v: MusicFps) => persist(KEY_FPS, String(v))
 const CHANGE_EVENT = 'music:appearance-change'
 
 const ON_OFF = ['on', 'off'] as const
@@ -41,17 +55,20 @@ export const setMotionEnabled = (value: boolean) =>
 type AppearanceState = {
   liquid: boolean
   motion: boolean
+  fps: MusicFps
 }
 
 export type MusicAppearance = AppearanceState & {
   setLiquid: (value: boolean) => void
   setMotion: (value: boolean) => void
+  setFps: (value: MusicFps) => void
 }
 
 function snapshot(): AppearanceState {
   return {
     liquid: getLiquidEnabled(),
     motion: getMotionEnabled(),
+    fps: getFps(),
   }
 }
 
@@ -73,5 +90,6 @@ export function useMusicAppearance(): MusicAppearance {
     ...state,
     setLiquid: setLiquidEnabled,
     setMotion: setMotionEnabled,
+    setFps,
   }
 }

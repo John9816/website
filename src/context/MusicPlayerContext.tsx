@@ -1,3 +1,4 @@
+import { getFps } from '../utils/musicAppearance'
 import { useQishuiRoaming } from '../hooks/useQishuiRoaming'
 import { usePlayerLyrics } from '../hooks/usePlayerLyrics'
 import { useMusicMediaSession } from '../hooks/useMusicMediaSession'
@@ -1078,7 +1079,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       const el = audioRef.current
       if (el && !el.paused && Number.isFinite(el.currentTime)) {
         const t = el.currentTime
-        if (Math.abs(t - smoothClockLastRef.current) >= 0.04) {
+        if (Math.abs(t - smoothClockLastRef.current) >= 1 / getFps()) {
           smoothClockLastRef.current = t
           setCurrentTime(t)
         }

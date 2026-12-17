@@ -33,6 +33,14 @@ export default function MusicAppearanceMenu() {
         </button>
       </div>
 
+      <div className="music-appearance__group">
+        <small>皮肤帧率</small>
+        <div className="music-appearance__fps">
+          {([24, 60, 120] as const).map((v) => (
+            <button key={v} type="button" className={appearance.fps === v ? 'is-active' : ''} onClick={() => appearance.setFps(v)}>{v}fps</button>
+          ))}
+        </div>
+      </div>
       <p className="music-appearance__foot">
         设置保存在本机浏览器；系统开启「减少动态效果」时会自动降级为静态。
       </p>
