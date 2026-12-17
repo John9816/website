@@ -661,6 +661,13 @@ const DEFAULT_MEDIA_PROXY_ALLOWED_HOSTS = [
   'wx.music.tc.qq.com',
   'music.126.net',
   '74520.xyz',
+  'gtimg.cn',
+  'qq.com',
+  '126.net',
+  '163.com',
+  'douyinpic.com',
+  'byteimg.com',
+  'pstatp.com',
 ]
 const MEDIA_PROXY_ALLOWED_HOSTS = Array.from(
   new Set([
