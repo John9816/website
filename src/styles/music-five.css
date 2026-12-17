@@ -1,6 +1,6 @@
 /* 五项：取色玻璃 / 骨架空状态 / 报告 / DailyMix，宋式月白+天青 */
-.music-player-bar{backdrop-filter:blur(18px) saturate(1.4);background:linear-gradient(120deg,rgba(var(--dominant-rgb,148,178,168),.20),rgba(251,252,249,.72))!important}
-.now-page{background:radial-gradient(60% 50% at 30% 20%,rgba(var(--cover-rgb,148,178,168),.28),transparent 70%),radial-gradient(50% 40% at 80% 90%,rgba(var(--cover-rgb,148,178,168),.16),transparent 70%),#f7f8f4!important;transition:background .8s}
+.music-player-bar{backdrop-filter:blur(18px) saturate(1.4);background:linear-gradient(120deg,rgba(var(--dominant-rgb,148,178,168),.38),rgba(251,252,249,.55))!important}
+.now-page{background:radial-gradient(60% 50% at 30% 20%,rgba(var(--cover-rgb,148,178,168),.55),transparent 70%),radial-gradient(50% 40% at 80% 90%,rgba(var(--cover-rgb,148,178,168),.35),transparent 70%),#f7f8f4!important;transition:background .8s}
 .music-skeleton{display:grid;gap:14px;padding:20px}
 .music-skeleton__row{display:flex;gap:14px;align-items:center}
 .music-skeleton__cover{width:52px;height:52px;border-radius:8px;background:linear-gradient(100deg,#e8ece7 40%,#f4f6f2 50%,#e8ece7 60%);background-size:200% 100%;animation:music-shimmer 1.4s infinite}
