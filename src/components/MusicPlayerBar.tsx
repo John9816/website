@@ -317,7 +317,7 @@ export default function MusicPlayerBar({
 
     let isMounted = true
     fac
-      .getColorAsync(url, { algorithm: 'dominant', crossOrigin: 'anonymous' })
+      .getColorAsync(/^https?:\/\//i.test(url) ? `/_media?url=${encodeURIComponent(url)}` : url, { algorithm: 'dominant', crossOrigin: 'anonymous' })
       .then((color) => {
         if (isMounted) {
           setDominantColor(color.value.slice(0, 3).join(', '))

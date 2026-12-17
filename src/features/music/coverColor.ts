@@ -11,7 +11,7 @@ export function useCoverColor(url?: string | null): string | null {
     if (!url) { setColor(null); return }
     if (cache.has(url)) { setColor(cache.get(url) ?? null); return }
     let alive = true
-    fac.getColorAsync(url, { algorithm: 'dominant', crossOrigin: 'anonymous' })
+    fac.getColorAsync(/^https?:\/\//i.test(url) ? `/_media?url=${encodeURIComponent(url)}` : url, { algorithm: 'dominant', crossOrigin: 'anonymous' })
       .then((c) => { const v = c.value.slice(0, 3).join(', '); cache.set(url, v); if (alive) setColor(v) })
       .catch(() => { cache.set(url, null); if (alive) setColor(null) })
     return () => { alive = false }

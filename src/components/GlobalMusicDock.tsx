@@ -194,7 +194,7 @@ export default function GlobalMusicDock() {
     // Because canvas extraction fails on tainted canvas (no cross-origin headers from some CDNs),
     // we use a best-effort approach. If it fails, fallback to default glass styles.
     fac
-      .getColorAsync(url, { algorithm: 'dominant', crossOrigin: 'anonymous' })
+      .getColorAsync(/^https?:\/\//i.test(url) ? `/_media?url=${encodeURIComponent(url)}` : url, { algorithm: 'dominant', crossOrigin: 'anonymous' })
       .then((color) => {
         if (isMounted) {
           // Store raw rgb values for css variables `r, g, b`
