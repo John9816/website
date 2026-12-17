@@ -663,6 +663,18 @@ html[data-theme] .now-page .now-queue-item__pill {
 }
 
 /* 音质菜单项 */
+.music-player-fullscreen__popover-option {
+  color: #252b28 !important;
+  border-color: rgba(37, 43, 40, 0.14) !important;
+  background: rgba(37, 43, 40, 0.04) !important;
+}
+.music-player-fullscreen__popover-option:hover:not(:disabled) {
+  background: rgba(37, 43, 40, 0.08) !important;
+}
+.music-player-fullscreen__popover-option.is-active {
+  color: #b03a2e !important;
+  background: rgba(176, 58, 46, 0.08) !important;
+}
 .now-quality-menu__item {
   color: #252b28 !important;
 }
