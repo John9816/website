@@ -102,7 +102,7 @@ function playInfoToQueueSong(info: PlayInfo): SongSearchItem {
     albumId: info.albumId,
     coverUrl: info.coverUrl,
     durationSec: info.durationSec,
-    availableQualities: [info.requestedQuality],
+    availableQualities: ['128k', '320k', 'flac', 'flac24bit'],
   }
 }
 
