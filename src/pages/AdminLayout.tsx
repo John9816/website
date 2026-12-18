@@ -3,6 +3,7 @@ import { Layout, Menu, Button, Typography, ConfigProvider, Drawer, Grid, Space, 
 import type { MenuProps } from 'antd'
 import {
   AppstoreOutlined,
+  BellOutlined,
   BookOutlined,
   GiftOutlined,
   HomeOutlined,
@@ -22,6 +23,7 @@ import ThemeToggle from '../components/ThemeToggle'
 import {
   canAccessAdminPermission,
   canManageSystemConfig,
+  isAdminUser,
   canUseContentFactory,
   getAdminPermissionForPath,
   getFirstAccessibleAdminPath,
@@ -107,6 +109,14 @@ export default function AdminLayout() {
       key: '/admin/users',
       icon: <TeamOutlined />,
       title: '用户管理',
+    })
+  }
+
+  if (isAdminUser(auth.user)) {
+    navItems.splice(navItems.length - 1, 0, {
+      key: '/admin/notifications',
+      icon: <BellOutlined />,
+      title: '发通知',
     })
   }
 

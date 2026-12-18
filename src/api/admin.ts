@@ -323,3 +323,15 @@ export const adminToggleImageHistoryShare = async (id: number, shared: boolean) 
     auth: true,
     query: { shared },
   }))
+
+// Notifications
+export interface SendNotificationPayload {
+  userId?: number
+  type: string
+  title: string
+  content?: string
+  link?: string
+}
+
+export const adminSendNotification = (body: SendNotificationPayload) =>
+  request<{ sent: number }>('/api/admin/notifications', { method: 'POST', auth: true, body })
