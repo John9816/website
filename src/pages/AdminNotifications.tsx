@@ -1,17 +1,17 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   App as AntApp,
   Button,
   Card,
   Form,
   Input,
-  InputNumber,
   Radio,
   Select,
   Typography,
 } from 'antd'
 import { BellOutlined, SendOutlined } from '@ant-design/icons'
-import { adminSendNotification } from '../api/admin'
+import { adminListUsers, adminSendNotification } from '../api/admin'
+import type { AdminUserView } from '../types'
 
 type SendTarget = 'all' | 'user'
 
@@ -36,6 +36,30 @@ export default function AdminNotifications() {
   const [form] = Form.useForm<SendNotificationForm>()
   const { message, modal } = AntApp.useApp()
   const target = Form.useWatch('target', form) ?? 'all'
+  const [users, setUsers] = useState<AdminUserView[]>([])
+  const [usersLoading, setUsersLoading] = useState(false)
+  const searchTimer = useRef<ReturnType<typeof setTimeout>>()
+
+  const fetchUsers = useCallback(async (keyword?: string) => {
+    setUsersLoading(true)
+    try {
+      const page = await adminListUsers({ keyword: keyword?.trim() || undefined, page: 0, size: 50 })
+      setUsers(page.items || [])
+    } catch {
+      setUsers([])
+    } finally {
+      setUsersLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (target === 'user') void fetchUsers()
+  }, [target, fetchUsers])
+
+  const onUserSearch = (keyword: string) => {
+    clearTimeout(searchTimer.current)
+    searchTimer.current = setTimeout(() => void fetchUsers(keyword), 300)
+  }
 
   const doSend = async (values: SendNotificationForm) => {
     setLoading(true)
@@ -101,14 +125,20 @@ export default function AdminNotifications() {
           {target === 'user' ? (
             <Form.Item
               name="userId"
-              label="用户 ID"
-              rules={[{ required: true, message: '请输入用户 ID' }]}
+              label="选择用户"
+              rules={[{ required: true, message: '请选择用户' }]}
             >
-              <InputNumber
-                min={1}
-                precision={0}
-                placeholder="例如 1"
-                style={{ width: '100%' }}
+              <Select
+                showSearch
+                filterOption={false}
+                onSearch={onUserSearch}
+                loading={usersLoading}
+                placeholder="搜索用户名或邮箱"
+                notFoundContent={usersLoading ? '加载中…' : '没有匹配的用户'}
+                options={users.map((u) => ({
+                  value: u.id,
+                  label: u.email ? `${u.username}（${u.email}）` : u.username,
+                }))}
               />
             </Form.Item>
           ) : null}
