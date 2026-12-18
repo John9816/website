@@ -564,6 +564,12 @@ export interface PlayInfo {
   durationSec?: number
   playUrl: string
   /**
+   * Same-origin media-proxy fallback (`/_media?url=...`) for QQ/NetEase/Kuwo tracks.
+   * `playUrl` is the direct CDN URL (audio bypasses our 3Mbps ECS); the player only
+   * switches to this when direct playback errors or stalls. Absent for Qishui/dl74520.
+   */
+  proxyPlayUrl?: string
+  /**
    * Rich-client direct playback URL for Qishui tracks. When present the browser fetches the
    * CENC-encrypted bytes from this upstream CDN URL itself and decrypts them client-side, so the
    * audio never crosses our ECS egress. `playAuth` carries the matching content-key material.

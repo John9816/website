@@ -56,7 +56,7 @@ function readPlayerState(): { current: PlayInfo | null; playlist: SongSearchItem
   try {
     const saved = JSON.parse(localStorage.getItem(PLAYER_STATE_KEY) || 'null')
     if (saved?.version === 1 && saved.current?.id && saved.current?.source && Array.isArray(saved.playlist)) {
-      return { current: { ...saved.current, playUrl: '', directUrl: undefined, playAuth: undefined }, playlist: saved.playlist, time: Number.isFinite(saved.time) ? Math.max(0, saved.time) : 0 }
+      return { current: { ...saved.current, playUrl: '', proxyPlayUrl: undefined, directUrl: undefined, playAuth: undefined }, playlist: saved.playlist, time: Number.isFinite(saved.time) ? Math.max(0, saved.time) : 0 }
     }
   } catch { /* Storage may be unavailable or corrupted. */ }
   return { current: null, playlist: [], time: 0 }
@@ -285,6 +285,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   // When the client-decrypted Blob replaces the 3Mbps fallback stream mid-playback,
   // remember where the listener was so the upgrade is seamless instead of restarting.
   const pendingSeekRef = useRef<{ key: string; time: number } | null>(null)
+  // Direct-CDN -> media-proxy fallback: key of the track that already switched to
+  // proxyPlayUrl, so a failing proxy never loops back. Reset on every new track.
+  const proxyFallbackKeyRef = useRef<string | null>(null)
   const [volume, setVolumeState] = useState(1)
   const [muted, setMuted] = useState(false)
   const [playLoading, setPlayLoading] = useState(false)
@@ -485,6 +488,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       audioRef.current?.pause()
       needsResolveRef.current = false
       wantsPlayRef.current = true
+      proxyFallbackKeyRef.current = null
       setPreferredQualityState(quality)
       setCurrent({
         ...info,
@@ -850,7 +854,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const snapshot = snapshotRef.current
     try {
       const metadata = snapshot.current
-        ? { ...snapshot.current, playUrl: '', directUrl: undefined, playAuth: undefined, lyric: undefined }
+        ? { ...snapshot.current, playUrl: '', proxyPlayUrl: undefined, directUrl: undefined, playAuth: undefined, lyric: undefined }
         : null
       localStorage.setItem(
         PLAYER_STATE_KEY,
@@ -919,6 +923,27 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     preferredQuality,
     restartCurrentTrack,
   ])
+
+  // Direct CDN failed (blocked network / mixed content / dead link): switch once to
+  // the same-origin media proxy, keeping the current position. Returns false when
+  // there is no proxy URL or this track already used it, so callers can fall through
+  // to the normal source-switch / auto-skip handling without looping.
+  const tryProxyFallback = useCallback((): boolean => {
+    if (!current?.proxyPlayUrl) return false
+    const key = `${current.source}:${current.id}:${current.requestedQuality}`
+    if (proxyFallbackKeyRef.current === key) return false
+    const proxySrc = normalizeMediaUrl(current.proxyPlayUrl)
+    if (!proxySrc || audioSrc === proxySrc) return false
+    proxyFallbackKeyRef.current = key
+    const el = audioRef.current
+    if (el && el.currentTime > 0) {
+      pendingSeekRef.current = { key, time: el.currentTime }
+    }
+    console.warn('Direct CDN playback failed, switching to media proxy', key)
+    setPlayLoading(true)
+    setAudioSrc(proxySrc)
+    return true
+  }, [audioSrc, current])
 
   const handlePlaybackFailure = useCallback(
     (reason: string) => {
@@ -1065,6 +1090,35 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       }
     })
   }, [audioSrc, hasCurrent, message, unsupportedFormat])
+
+  // Stall watchdog: some blocked CDNs never fire `error`, the element just sits in
+  // `waiting` forever. If the playhead has not advanced for 8s while we want
+  // playback and the buffer is not ready, switch to the media proxy once.
+  useEffect(() => {
+    if (!current?.proxyPlayUrl || !audioSrc || unsupportedFormat) return
+    if (audioSrc === normalizeMediaUrl(current.proxyPlayUrl)) return
+    let lastPos = audioRef.current?.currentTime ?? 0
+    let lastAdvanceAt = Date.now()
+    const timer = window.setInterval(() => {
+      const el = audioRef.current
+      if (!el || el.ended) return
+      if (el.currentTime > lastPos + 0.25) {
+        lastPos = el.currentTime
+        lastAdvanceAt = Date.now()
+        return
+      }
+      if (!wantsPlayRef.current || el.paused) {
+        // Paused on purpose: don't count that time as a stall.
+        lastAdvanceAt = Date.now()
+        return
+      }
+      if (Date.now() - lastAdvanceAt >= 8000 && el.readyState < 3) {
+        window.clearInterval(timer)
+        tryProxyFallback()
+      }
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [audioSrc, current?.id, current?.proxyPlayUrl, current?.source, tryProxyFallback, unsupportedFormat])
 
   // High-frequency playback clock. The native `timeupdate` event throttles to
   // ~250ms, so the lyric active line and progress bar would visibly trail the
@@ -1396,6 +1450,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         onError={(event) => {
           const el = event.currentTarget as HTMLAudioElement
           setIsPlaying(false)
+          if (tryProxyFallback()) return
           if (current) invalidatePlayInfo(current, current.requestedQuality)
           handlePlaybackFailure(describeMediaError(el.error))
         }}
