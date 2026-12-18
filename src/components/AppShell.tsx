@@ -7,6 +7,7 @@ import { getTabVisibility } from '../api/public'
 import { APP_TABS, DEFAULT_TAB_VISIBILITY, parseTabVisibility } from '../constants/tabs'
 import { siteImages } from '../utils/siteImages'
 import TopbarUserMenu from './TopbarUserMenu'
+import NotificationBell from './NotificationBell'
 import '../styles/app-shell.css'
 
 /**
@@ -154,7 +155,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <div className="app-shell__topbar-actions">
           <ThemeCycleButton className="app-shell__icon-btn" />
           {auth.token ? (
-            <TopbarUserMenu />
+            <><NotificationBell /><TopbarUserMenu /></>
           ) : (
             <Link
               to="/login"
@@ -180,7 +181,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <div className="app-shell__topbar-actions">
           <ThemeCycleButton className="app-shell__icon-btn" />
           {auth.token ? (
-            <TopbarUserMenu />
+            <><NotificationBell /><TopbarUserMenu /></>
           ) : (
             <Link to="/login" state={loginState} className="app-shell__icon-btn" aria-label="登录">
               <LogIn size={18} aria-hidden="true" />

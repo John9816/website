@@ -15,6 +15,7 @@ import { musicToplist, qishuiDiscovery } from '../../api/music'
 import MusicSearchInput from '../../components/MusicSearchInput'
 import BeianFooter from '../../components/BeianFooter'
 import MusicAppearanceMenu from './MusicAppearanceMenu'
+import NotificationBell from '../../components/NotificationBell'
 
 /** Dedicated music application shell: one navigation column, one content column. */
 export default function MusicWorkspace({ children }: { children: ReactNode }) {
@@ -135,6 +136,7 @@ export default function MusicWorkspace({ children }: { children: ReactNode }) {
 
           <div className="music-studio-tools">
             {/* 换肤与账户入口统一由主站顶栏提供，这里只保留音乐专属的外观设置，避免重复控件。 */}
+            {auth.token && <NotificationBell />}
             <MusicAppearanceMenu />
           </div>
           </div>
