@@ -35,6 +35,7 @@ import { useMusicBrowse } from '../../context/MusicPlayerContext'
 import type { QishuiAccountView, QishuiFeedMode, SongSearchItem } from '../../types'
 import { coverUrlForSize, normalizeCoverUrl } from '../../utils/musicPlayer'
 import QishuiAccountControl from './QishuiAccountControl'
+import { MusicSkeleton } from './MusicSkeleton'
 import { formatClock, songKey, useSongActions } from './MusicHomeShared'
 
 /**
