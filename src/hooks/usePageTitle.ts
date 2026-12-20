@@ -38,7 +38,6 @@ const metaMap: Record<string, PageMeta> = {
   '/admin/categories': { title: '分类管理' },
   '/admin/links': { title: '链接管理' },
   '/admin/configs': { title: '站点配置' },
-  '/admin/content': { title: '内容工厂' },
   '/admin/password': { title: '密码管理' },
 }
 

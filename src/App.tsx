@@ -40,7 +40,6 @@ const AdminLayout = lazy(() => import('./pages/AdminLayout'))
 const AdminCategories = lazy(() => import('./pages/AdminCategories'))
 const AdminLinks = lazy(() => import('./pages/AdminLinks'))
 const AdminConfigs = lazy(() => import('./pages/AdminConfigs'))
-const AdminContentFactory = lazy(() => import('./pages/AdminContentFactory'))
 const AdminPassword = lazy(() => import('./pages/AdminPassword'))
 const AdminNotifications = lazy(() => import('./pages/AdminNotifications'))
 const AdminUsers = lazy(() => import('./pages/AdminUsers'))
@@ -317,14 +316,6 @@ export default function App() {
                         element={
                           <RequireAdminPermission permission="systemConfig">
                             <AdminConfigs />
-                          </RequireAdminPermission>
-                        }
-                      />
-                      <Route
-                        path="content"
-                        element={
-                          <RequireAdminPermission permission="contentFactory">
-                            <AdminContentFactory />
                           </RequireAdminPermission>
                         }
                       />

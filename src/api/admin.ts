@@ -3,15 +3,6 @@ import type {
   Category,
   AdminUserView,
   AdminUserDetailView,
-  ContentAgentRunJob,
-  ContentAgentRunPayload,
-  ContentAutopilotSettings,
-  ContentAutomationView,
-  ContentArticle,
-  ContentArticleGeneratePayload,
-  ContentFactoryStatus,
-  ContentHotTopicsView,
-  ContentWechatDraftResult,
   GeneratedImageView,
   ImageGenerateResult,
   ImageTaskView,
@@ -137,119 +128,6 @@ export const adminResetUserPassword = (id: number, password: string) =>
 
 export const adminDeleteUser = (id: number) =>
   request<void>(`/api/admin/users/${id}`, { method: 'DELETE', auth: true })
-
-// Content factory
-export const adminGetContentStatus = () =>
-  request<ContentFactoryStatus>('/api/admin/content/status', { auth: true })
-
-export const adminGetContentAutopilot = () =>
-  request<ContentAutopilotSettings>('/api/admin/content/autopilot', { auth: true })
-
-export const adminUpdateContentAutopilot = (body: Pick<ContentAutopilotSettings,
-  'enabled' | 'times' | 'categories' | 'autoPublish' | 'generateCover'>) =>
-  request<ContentAutopilotSettings>('/api/admin/content/autopilot', {
-    method: 'PUT',
-    auth: true,
-    body,
-  })
-
-export const adminRunContentAutopilot = () =>
-  request<ContentAgentRunJob>('/api/admin/content/autopilot/run', {
-    method: 'POST',
-    auth: true,
-  })
-
-export const adminGetContentAutomation = (articleId?: number) =>
-  request<ContentAutomationView | null>('/api/admin/content/automation', {
-    auth: true,
-    query: { articleId },
-  })
-
-export const adminRetryContentAutomationJob = (jobId: string) =>
-  request<ContentAutomationView>('/api/admin/content/automation/jobs/retry', {
-    method: 'POST',
-    auth: true,
-    body: { jobId },
-  })
-
-export const adminRunContentAgent = (body: ContentAgentRunPayload) =>
-  request<ContentAgentRunJob>('/api/admin/content/automation/run', {
-    method: 'POST',
-    auth: true,
-    body,
-  })
-
-export const adminGetContentAgentJob = (jobId: string, signal?: AbortSignal) =>
-  request<ContentAgentRunJob>(`/api/admin/content/automation/run/${jobId}`, {
-    auth: true,
-    signal,
-  })
-
-export const adminGetHotTopics = (limit = 12, category?: string) =>
-  request<ContentHotTopicsView>('/api/admin/content/hot', { auth: true, query: { limit, category } })
-
-export const adminListContentArticles = (page = 0, size = DEFAULT_PAGE_SIZE) =>
-  request<PageView<ContentArticle>>('/api/admin/content/articles', {
-    auth: true,
-    query: { page, size },
-  })
-
-export const adminGetContentArticle = (id: number) =>
-  request<ContentArticle>(`/api/admin/content/articles/${id}`, { auth: true })
-
-export const adminGenerateContentArticle = (body: ContentArticleGeneratePayload) =>
-  request<ContentArticle>('/api/admin/content/articles/generate', {
-    method: 'POST',
-    auth: true,
-    body,
-  })
-
-/** Preferred path: long pipeline runs in background; poll with adminGetContentAgentJob. */
-export const adminGenerateContentArticleAsync = (body: ContentArticleGeneratePayload) =>
-  request<ContentAgentRunJob>('/api/admin/content/articles/generate-async', {
-    method: 'POST',
-    auth: true,
-    body,
-  })
-
-export const adminUpdateContentArticle = (
-  id: number,
-  body: Pick<ContentArticle, 'title' | 'category' | 'digest' | 'contentMarkdown' | 'contentHtml' | 'coverImageUrl'>,
-) =>
-  request<ContentArticle>(`/api/admin/content/articles/${id}`, {
-    method: 'PUT',
-    auth: true,
-    body,
-  })
-
-/** Directed rewrite from stored review/evidence; re-gates quality. */
-export const adminReviseContentArticle = (id: number) =>
-  request<ContentArticle>(`/api/admin/content/articles/${id}/revise`, {
-    method: 'POST',
-    auth: true,
-  })
-
-/** Re-run cover + inline images only; re-gates delivery readiness. */
-export const adminRefreshContentArticleVisuals = (id: number) =>
-  request<ContentArticle>(`/api/admin/content/articles/${id}/visuals`, {
-    method: 'POST',
-    auth: true,
-  })
-
-export const adminDeleteContentArticle = (id: number) =>
-  request<void>(`/api/admin/content/articles/${id}`, { method: 'DELETE', auth: true })
-
-export const adminCreateWechatDraft = (id: number) =>
-  request<{ article: ContentArticle; draft: ContentWechatDraftResult }>(
-    `/api/admin/content/articles/${id}/wechat-draft`,
-    { method: 'POST', auth: true },
-  )
-
-export const adminPublishWechatArticle = (id: number) =>
-  request<{ article: ContentArticle; draft: ContentWechatDraftResult; publish: Record<string, unknown> }>(
-    `/api/admin/content/articles/${id}/publish`,
-    { method: 'POST', auth: true },
-  )
 
 // Image
 export interface ImageModelOption {

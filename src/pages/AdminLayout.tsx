@@ -11,7 +11,6 @@ import {
   LinkOutlined,
   LogoutOutlined,
   MenuOutlined,
-  RocketOutlined,
   SettingOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
@@ -24,7 +23,6 @@ import {
   canAccessAdminPermission,
   canManageSystemConfig,
   isAdminUser,
-  canUseContentFactory,
   getAdminPermissionForPath,
   getFirstAccessibleAdminPath,
 } from '../utils/permissions'
@@ -44,7 +42,6 @@ export default function AdminLayout() {
   const navigate = useNavigate()
   const { mode } = useTheme()
   const isLight = mode === 'light'
-  const contentFactoryVisible = canUseContentFactory(auth.user)
   const systemConfigVisible = canManageSystemConfig(auth.user)
 
   if (!auth.token) {
@@ -82,30 +79,22 @@ export default function AdminLayout() {
     },
   ]
 
-  if (contentFactoryVisible) {
-    navItems.splice(2, 0, {
-      key: '/admin/content',
-      icon: <RocketOutlined />,
-      title: '内容工厂',
-    })
-  }
-
   if (systemConfigVisible) {
-    navItems.splice(contentFactoryVisible ? 3 : 2, 0, {
+    navItems.splice(2, 0, {
       key: '/admin/configs',
       icon: <SettingOutlined />,
       title: '系统配置',
     })
 
     if (MEMBERSHIP_ENABLED) {
-      navItems.splice(contentFactoryVisible ? 4 : 3, 0, {
+      navItems.splice(3, 0, {
         key: '/admin/redeem-codes',
         icon: <GiftOutlined />,
         title: '兑换码',
       })
     }
 
-    navItems.splice((contentFactoryVisible ? 4 : 3) + (MEMBERSHIP_ENABLED ? 1 : 0), 0, {
+    navItems.splice(3 + (MEMBERSHIP_ENABLED ? 1 : 0), 0, {
       key: '/admin/users',
       icon: <TeamOutlined />,
       title: '用户管理',
