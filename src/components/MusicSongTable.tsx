@@ -62,7 +62,7 @@ function MusicSongTable({
   actionColumnWidth = 76,
   onSearchAlbum,
 }: Props) {
-  const displayTitle = useCallback((name: string) => unknownNumericTitles && /^\d+$/.test(name.trim()) ? '未知歌曲' : name, [unknownNumericTitles])
+  const displayTitle = useCallback((name: string, id?: string) => unknownNumericTitles && (/^\d+$/.test(name.trim()) || (id != null && name.trim() === id)) ? '未知歌曲' : name, [unknownNumericTitles])
   const navigate = useNavigate()
   const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 700px)').matches)
   useEffect(() => {
@@ -176,7 +176,7 @@ function MusicSongTable({
                       transition: 'color 0.3s ease',
                     }}
                   >
-                    {displayTitle(name)}
+                    {displayTitle(name, row.id)}
                   </div>
                   {row.album ? (
                     <Typography.Text type="secondary" style={{ fontSize: 13, opacity: 0.8 }}>
@@ -297,7 +297,7 @@ function MusicSongTable({
       {compact ? <div className="music-song-list-mobile" aria-busy={loading}>
         {!songs.length ? loading ? <div role="status"><Spin /> 正在加载…</div> : <Empty description={emptyText}/> : songs.map((row,index) => <div className={`music-song-row${isPlayingRow(row)?' is-active':''}`} key={`${row.source}:${row.id}`} onClick={()=>handleRowActivate(row)}>
           <MusicCover src={row.coverUrl} size={46} rounded={10}/>
-          <div className="music-song-row__copy"><button type="button" className="music-song-row__title" onClick={e=>{e.stopPropagation();handleRowActivate(row)}}>{displayTitle(row.name)}</button><button type="button" className="music-song-row__artist" onClick={e=>{e.stopPropagation();openArtist(row.source,row.artistId,row.artist || '')}}>{row.artist || '未知歌手'}<span> · {sourceLabel(row.source).replace('（黑源）','')}</span></button></div>
+          <div className="music-song-row__copy"><button type="button" className="music-song-row__title" onClick={e=>{e.stopPropagation();handleRowActivate(row)}}>{displayTitle(row.name, row.id)}</button><button type="button" className="music-song-row__artist" onClick={e=>{e.stopPropagation();openArtist(row.source,row.artistId,row.artist || '')}}>{row.artist || '未知歌手'}<span> · {sourceLabel(row.source).replace('（黑源）','')}</span></button></div>
           <button type="button" className="music-studio-icon" aria-label={isPlayingRow(row)&&isPlaying?'暂停':'播放'} disabled={isLoadingRow(row)} onClick={e=>{e.stopPropagation();handleRowActivate(row)}}>{isLoadingRow(row)?<Loader2 size={19} className="ctrl-btn__spinner"/>:isPlayingRow(row)&&isPlaying?<Pause size={19}/>:<Play size={19}/>}</button>
           {renderActions && <div onClick={e=>e.stopPropagation()}><Popover trigger="click" placement="topRight" content={<div className="music-song-actions-popover" aria-label={`${row.name}操作`}><MusicQueueActions song={row}/>{renderActions(row)}</div>}><button type="button" className="music-studio-icon" aria-label={`更多操作：${row.name}`}><MoreHorizontal size={20}/></button></Popover></div>}
           <span className="music-scroll-ledger__duration">{row.durationSec && row.durationSec > 0 ? formatDuration(row.durationSec) : '--'}</span>

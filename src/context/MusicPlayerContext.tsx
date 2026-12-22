@@ -348,7 +348,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   )
 
   const getCachedPlayInfo = useCallback(
-    (row: Pick<SongSearchItem, 'source' | 'id'>, quality: MusicQuality) => {
+    (row: Pick<SongSearchItem, 'source' | 'id'> & Partial<Pick<SongSearchItem, 'name' | 'artist' | 'album' | 'coverUrl' | 'durationSec'>>, quality: MusicQuality) => {
       const key = playInfoKey(row, quality)
       const entry = playInfoCacheRef.current.get(key)
       if (!entry) return null
@@ -364,7 +364,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   )
 
   const invalidatePlayInfo = useCallback(
-    (row: Pick<SongSearchItem, 'source' | 'id'>, quality: MusicQuality) => {
+    (row: Pick<SongSearchItem, 'source' | 'id'> & Partial<Pick<SongSearchItem, 'name' | 'artist' | 'album' | 'coverUrl' | 'durationSec'>>, quality: MusicQuality) => {
       const key = playInfoKey(row, quality)
       playInfoCacheRef.current.delete(key)
       playRecordRequestsRef.current.get(key)?.abort()
@@ -375,7 +375,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   const resolvePlayInfo = useCallback(
     (
-      row: Pick<SongSearchItem, 'source' | 'id'>,
+      row: Pick<SongSearchItem, 'source' | 'id'> & Partial<Pick<SongSearchItem, 'name' | 'artist' | 'album' | 'coverUrl' | 'durationSec'>>,
       quality: MusicQuality,
       prefetch: boolean,
     ): PlayInfoResolution => {
@@ -402,6 +402,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       const promise = musicPlay(row.source, row.id, quality, {
         prefetch,
         signal: controller.signal,
+        meta: prefetch ? undefined : row,
       })
         .then((info) => {
           if (controller.signal.aborted) throw new DOMException('请求已取消', 'AbortError')
@@ -426,13 +427,13 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   )
 
   const recordCachedPlayback = useCallback(
-    (row: Pick<SongSearchItem, 'source' | 'id'>, quality: MusicQuality) => {
+    (row: Pick<SongSearchItem, 'source' | 'id'> & Partial<Pick<SongSearchItem, 'name' | 'artist' | 'album' | 'coverUrl' | 'durationSec'>>, quality: MusicQuality) => {
       const key = playInfoKey(row, quality)
       if (playRecordRequestsRef.current.has(key)) return
 
       const controller = new AbortController()
       playRecordRequestsRef.current.set(key, controller)
-      void musicPlay(row.source, row.id, quality, { signal: controller.signal })
+      void musicPlay(row.source, row.id, quality, { signal: controller.signal, meta: row })
         .then((info) => { if (!controller.signal.aborted) cachePlayInfo(row, quality, info) })
         .catch(() => {})
         .finally(() => {

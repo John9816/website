@@ -132,15 +132,35 @@ export const musicSearch = (
     },
   })
 
+export type MusicPlayMeta = {
+  name?: string
+  artist?: string
+  album?: string
+  coverUrl?: string
+  durationSec?: number
+}
+
 export const musicPlay = (
   source: MusicSourceId,
   id: string,
   quality: MusicQuality = '320k',
-  options: { signal?: AbortSignal; prefetch?: boolean } = {},
+  options: { signal?: AbortSignal; prefetch?: boolean; meta?: MusicPlayMeta } = {},
 ) =>
   request<PlayInfo>('/api/v1/music/play', {
     auth: true,
-    query: { source, id, quality, prefetch: options.prefetch || undefined },
+    query: {
+      source,
+      id,
+      quality,
+      prefetch: options.prefetch || undefined,
+      // The clicked track's known metadata; backend fills history fields
+      // the resolver omitted (cover/artist) from these.
+      name: options.meta?.name || undefined,
+      artist: options.meta?.artist || undefined,
+      album: options.meta?.album || undefined,
+      coverUrl: options.meta?.coverUrl || undefined,
+      durationSec: options.meta?.durationSec || undefined,
+    },
     signal: options.signal,
   })
 
