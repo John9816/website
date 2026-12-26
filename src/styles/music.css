@@ -756,6 +756,65 @@
   transform: scale(0.94);
 }
 
+/* 分享小菜单（宋式素笺，portal 到 body，配色写死不依赖页面变量） */
+.music-share-menu {
+  position: fixed;
+  z-index: 1200;
+  padding: 6px;
+  border: 1px solid rgba(37, 43, 40, 0.14);
+  border-radius: 4px;
+  background: #fafbf8;
+  box-shadow: 0 12px 32px rgba(37, 43, 40, 0.14), 0 2px 8px rgba(37, 43, 40, 0.08);
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', serif;
+  animation: music-share-menu-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes music-share-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.music-share-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #252b28;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.music-share-menu__item + .music-share-menu__item {
+  border-top: 1px solid rgba(37, 43, 40, 0.08);
+}
+
+.music-share-menu__item:hover:not(:disabled),
+.music-share-menu__item:focus-visible {
+  background: rgba(176, 58, 46, 0.07);
+  color: #b03a2e;
+  outline: none;
+}
+
+.music-share-menu__item:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .music-detail-shell {
   min-height: 0;
   height: 100%;
