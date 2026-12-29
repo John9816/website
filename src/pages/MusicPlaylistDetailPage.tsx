@@ -42,6 +42,7 @@ export default function MusicPlaylistDetailPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [detail, setDetail] = useState<PlaylistDetailView | null>(null)
   const [playlistFavorite, setPlaylistFavorite] = useState(false)
   const [playlistFavoriteLoading, setPlaylistFavoriteLoading] = useState(false)
@@ -60,6 +61,7 @@ export default function MusicPlaylistDetailPage() {
       try {
         const data = await musicPlaylistDetail(validSource, id, targetPage, pageSize)
         if (requestId !== requestIdRef.current) return
+        setLoadError(null)
         const hydrated = hydrateCollectionCovers(data.coverUrl, data.list, routeCoverUrl)
         const nextDetail = {
           ...data,
@@ -72,7 +74,7 @@ export default function MusicPlaylistDetailPage() {
         }
       } catch (error) {
         if (requestId !== requestIdRef.current) return
-        message.error((error as Error).message)
+        setLoadError((error as Error).message || '歌单加载失败')
       } finally {
         if (requestId === requestIdRef.current) setLoading(false)
       }
@@ -221,8 +223,8 @@ export default function MusicPlaylistDetailPage() {
         <MusicCover src={detail?.coverUrl} size={148} rounded={32} loading="eager" />
         <div className="music-detail-hero__copy">
           <span className="music-stage-kicker">歌单详情</span>
-          <h2>{detail?.name || '加载中...'}</h2>
-          <p>{detail?.description || metaText}</p>
+          <h2>{detail?.name || (loadError ? '歌单加载失败' : '加载中...')}</h2>
+          <p>{detail?.description || (loadError ? '这个歌单暂时打不开，可能是原平台限制或已下架。' : metaText)}</p>
           <div className="music-detail-meta">
             <span>{metaText}</span>
             {detail?.updateTime && <span>{detail.updateTime}</span>}
@@ -274,10 +276,19 @@ export default function MusicPlaylistDetailPage() {
         </div>
       </div>
 
+      {loadError && !detail ? (
+        <div className="music-empty-state">
+          <p>歌单加载失败，请稍后重试。</p>
+          <Button icon={<RefreshCcw size={16} />} loading={loading} onClick={() => void loadPage(page)}>
+            重新加载
+          </Button>
+        </div>
+      ) : null}
+
       <MusicSongTable
         songs={detail?.list ?? []}
         loading={loading}
-        emptyText="暂无歌单歌曲"
+        emptyText={loadError ? '歌单加载失败' : '暂无歌单歌曲'}
         page={page}
         pageSize={pageSize}
         total={detail?.total}
