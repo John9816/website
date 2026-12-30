@@ -34,7 +34,7 @@ export default function NotificationBell() {
 
   useEffect(() => {
     refreshCount()
-    const timer = window.setInterval(refreshCount, 60_000)
+    const timer = window.setInterval(() => { if (!document.hidden) refreshCount() }, 60_000)
     window.addEventListener('focus', refreshCount)
     return () => {
       window.clearInterval(timer)

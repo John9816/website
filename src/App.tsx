@@ -1,11 +1,10 @@
-import MusicArtistDrawer from './components/MusicArtistDrawer'
-import { Suspense, lazy, useEffect, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { App as AntApp, ConfigProvider, Spin, theme as antdTheme } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { MEMBERSHIP_ENABLED } from './config/features'
-import { MusicPlayerProvider, useMusicPlayer } from './context/MusicPlayerContext'
+import { MusicPlayerProvider, useMusicBrowse, useMusicPlayer } from './context/MusicPlayerContext'
 import { ThemeProvider, useTheme } from './context/ThemeContext'
 import { usePageTitle } from './hooks/usePageTitle'
 import BeianFooter from './components/BeianFooter'
@@ -19,6 +18,7 @@ import {
 const XuechengPage = lazy(() => import('./pages/XuechengPage'))
 const HomePage = lazy(() => import('./pages/HomePage'))
 const GlobalMusicDock = lazy(() => import('./components/GlobalMusicDock'))
+const MusicArtistDrawer = lazy(() => import('./components/MusicArtistDrawer'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
@@ -153,6 +153,18 @@ function ThemedAntd({ children }: { children: ReactNode }) {
 function PageTitleSetter() {
   usePageTitle()
   return null
+}
+
+function MusicArtistDrawerGate() {
+  const { artistTarget } = useMusicBrowse()
+  const [everOpened, setEverOpened] = useState(false)
+  useEffect(() => { if (artistTarget) setEverOpened(true) }, [artistTarget])
+  if (!everOpened) return null
+  return (
+    <Suspense fallback={null}>
+      <MusicArtistDrawerGate />
+    </Suspense>
+  )
 }
 
 function GlobalMusicDockGate() {
@@ -354,7 +366,7 @@ export default function App() {
               </RouteErrorBoundary>
               <GlobalBeianFooterGate />
               <GlobalMusicDockGate />
-              <MusicArtistDrawer />
+              <MusicArtistDrawerGate />
             </BrowserRouter>
           </MusicPlayerProvider>
         </AuthProvider>

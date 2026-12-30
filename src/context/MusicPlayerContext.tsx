@@ -857,9 +857,22 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       const metadata = snapshot.current
         ? { ...snapshot.current, playUrl: '', proxyPlayUrl: undefined, directUrl: undefined, playAuth: undefined, lyric: undefined }
         : null
+      // Persist at most a 300-track window around the current song: queues can
+      // hold thousands of tracks (play-all-artist) and bloating localStorage
+      // costs memory on every page load.
+      let persistedPlaylist = snapshot.playlist
+      if (persistedPlaylist.length > 300 && snapshot.current) {
+        const idx = persistedPlaylist.findIndex((t) => t.id === snapshot.current!.id && t.source === snapshot.current!.source)
+        if (idx >= 0) {
+          const start = Math.max(0, Math.min(idx - 100, persistedPlaylist.length - 300))
+          persistedPlaylist = persistedPlaylist.slice(start, start + 300)
+        } else {
+          persistedPlaylist = persistedPlaylist.slice(0, 300)
+        }
+      }
       localStorage.setItem(
         PLAYER_STATE_KEY,
-        JSON.stringify({ version: 1, current: metadata, playlist: snapshot.playlist, time: snapshot.time }),
+        JSON.stringify({ version: 1, current: metadata, playlist: persistedPlaylist, time: snapshot.time }),
       )
     } catch { /* Playback works when storage is full or disabled. */ }
   }, [])

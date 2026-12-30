@@ -702,6 +702,8 @@ html[data-theme='dark'] .music-listening-stage {
   color: var(--accent);
 }
 .music-song-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 74px;
   display: flex;
   gap: 12px;
   align-items: center;
