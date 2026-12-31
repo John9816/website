@@ -65,7 +65,7 @@ export const deleteQqAccount = (signal?: AbortSignal) =>
 
 export const qqDiscovery = (signal?: AbortSignal) =>
   musicRead<{ source: MusicSourceId; list: import('../types').SongSearchItem[] }>(
-    '/api/v1/music/qq/discovery', { auth: true, signal }, 60_000)
+    '/api/v1/music/qq/discovery', { auth: true, signal }, 10 * 60_000)
 
 /** QQ 音乐「猜你喜欢」个性化电台；每批 1～4 轮，持续请求即可继续补歌。 */
 export const qqGuessLike = (signal?: AbortSignal, rounds = 4) =>
@@ -172,7 +172,7 @@ export const musicToplist = (source: MusicSourceId) =>
   musicRead<ToplistListView>('/api/v1/music/toplist', {
     auth: true,
     query: { source },
-  })
+  }, 5 * 60_000)
 
 export const musicToplistDetail = (
   source: MusicSourceId,
@@ -183,7 +183,7 @@ export const musicToplistDetail = (
   musicRead<ToplistDetailView>('/api/v1/music/toplist/detail', {
     auth: true,
     query: { source, id, page, pageSize },
-  })
+  }, 5 * 60_000)
 
 export const musicPlaylist = (
   source: MusicPlaylistSourceId,
@@ -195,7 +195,7 @@ export const musicPlaylist = (
   musicRead<PlaylistListView>('/api/v1/music/playlist', {
     auth: true,
     query: { source, page, pageSize, category, order },
-  })
+  }, 5 * 60_000)
 
 export const musicPlaylistDetail = (
   source: MusicSourceId,
@@ -206,7 +206,7 @@ export const musicPlaylistDetail = (
   musicRead<PlaylistDetailView>('/api/v1/music/playlist/detail', {
     auth: true,
     query: { source, id, page, pageSize },
-  })
+  }, 5 * 60_000)
 
 export const musicAlbumDetail = (
   source: MusicSourceId,
@@ -217,7 +217,7 @@ export const musicAlbumDetail = (
   musicRead<AlbumDetailView>('/api/v1/music/album/detail', {
     auth: true,
     query: { source, id, page, pageSize },
-  })
+  }, 5 * 60_000)
 
 /** 歌手简要资料；后端 @RequestParam List<String> ids 接受重复 query 键。 */
 export const musicArtistDetail = (source: MusicSourceId, ids: string[]) =>
@@ -237,7 +237,7 @@ export const musicArtistWorks = (
   musicRead<ArtistWorksView>('/api/v1/music/artist/works', {
     auth: true,
     query: { source, id, type, page, pageSize },
-  })
+  }, 5 * 60_000)
 
 export const musicNewSongs = (
   source: MusicSourceId,
@@ -247,7 +247,7 @@ export const musicNewSongs = (
   musicRead<ToplistDetailView>('/api/v1/music/new', {
     auth: true,
     query: { source, page, pageSize },
-  })
+  }, 5 * 60_000)
 
 export interface MusicFavoritePayload {
   source: MusicSourceId

@@ -214,17 +214,12 @@ export default function MusicDailyPage() {
         void qqDiscovery(controller.signal)
           .then((data) => {
             if (!controller.signal.aborted) {
-              setSourceCovers((previous) => ({ ...previous, qq: data.list?.find((song) => song.coverUrl)?.coverUrl }))
+              const cover = data.list?.find((song) => song.coverUrl)?.coverUrl
+              setSourceCovers((previous) => ({ ...previous, qq: cover, 'qq-guess': previous['qq-guess'] || cover }))
             }
           })
           .catch(() => {})
-        void qqGuessLike(controller.signal, 1)
-          .then((data) => {
-            if (!controller.signal.aborted) {
-              setSourceCovers((previous) => ({ ...previous, 'qq-guess': data.list?.find((song) => song.coverUrl)?.coverUrl }))
-            }
-          })
-          .catch(() => {})
+        // 猜你喜欢封面复用每日推荐封面，不再单独发一次推荐请求。
       })
       .catch(() => {})
     return () => controller.abort()
